@@ -19,7 +19,7 @@ router.post('/public/leads', publicLeadRateLimiter, async (req: Request, res: Re
     }
 
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
-    const honeypot = cleanString(body.website, 200);
+    const honeypot = cleanString(body.website ?? '', 200);
     if (honeypot === null) return res.status(400).json({ error: 'INVALID_PAYLOAD' });
     if (honeypot.length > 0) return res.status(202).json({ success: true });
 
