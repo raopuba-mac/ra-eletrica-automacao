@@ -8,6 +8,17 @@ service firebase.storage {
         && request.auth.uid == userId;
     }
 
+    function isValidServiceOrderMedia(stage) {
+      return stage in ['before', 'after']
+        && (
+          (request.resource.contentType.matches('image/.*')
+            && request.resource.size <= 10 * 1024 * 1024)
+          ||
+          (request.resource.contentType in ['video/mp4', 'video/quicktime', 'video/webm']
+            && request.resource.size <= 50 * 1024 * 1024)
+        );
+    }
+
     // 1. PORTFÓLIO — mídia destinada ao site público
     match /users/{userId}/portfolio/{portfolioId}/{allPaths=**} {
       allow read: if true;
@@ -25,9 +36,11 @@ service firebase.storage {
       allow read, write: if isOwner(userId);
     }
 
-    // 4. ORDENS DE SERVIÇO — fotos/evidências privadas
-    match /users/{userId}/service-orders/{orderId}/{allPaths=**} {
-      allow read, write: if isOwner(userId);
+    // 4. ORDENS DE SERVIÇO — mídia privada com limites por tipo
+    match /users/{userId}/service-orders/{orderId}/{stage}/{fileName} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidServiceOrderMedia(stage);
+      allow delete: if isOwner(userId);
     }
 
     // 5. Qualquer outro caminho fica bloqueado
