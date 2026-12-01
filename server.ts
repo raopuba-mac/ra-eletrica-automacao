@@ -7,6 +7,7 @@ import voiceRouter from './server/routes/voice.js';
 import notificationsRouter from './server/routes/notifications.js';
 import cronRouter from './server/routes/cron.js';
 import publicOsRouter from './server/routes/publicOs.js';
+import publicLeadsRouter from './server/routes/publicLeads.js';
 import { startScheduler } from './server/services/scheduler.service.js';
 import { errorHandler } from './server/middleware/errorHandler.js';
 
@@ -18,29 +19,49 @@ const app = express();
 // Trust first proxy (Vercel / Cloud Run) for accurate IP rate limiting
 app.set('trust proxy', 1);
 
-// Global body parser
-app.use(express.json());
+// Public lead endpoint: strict JSON size cap before the general API parser.
+app.use('/api/public/leads', express.json({ limit: '12kb' }));
+app.use(express.json({ limit: '1mb' }));
 
-// CORS middleware to allow cross-origin requests
+// Restrict browser access to known origins. Additional preview origins must be
+// explicitly listed in the Vercel environment variable CORS_ALLOWED_ORIGINS.
+function normalizeOrigin(value: string): string {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return '';
+  }
+}
+const configuredOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((value) => normalizeOrigin(value.trim()))
+  .filter(Boolean);
+const trustedOrigins = new Set([
+  'https://ra-eletrica.com.br',
+  'https://www.ra-eletrica.com.br',
+  normalizeOrigin(config.appUrl),
+  ...configuredOrigins,
+  ...(config.nodeEnv !== 'production'
+    ? ['http://localhost:3000', 'http://localhost:5173']
+    : []),
+].filter(Boolean));
+
 app.use((req, res, next) => {
   const origin = req.headers.origin;
+  res.vary('Origin');
+
+  if (origin && !trustedOrigins.has(normalizeOrigin(origin))) {
+    return res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
+  }
+
   if (origin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
   }
-  res.setHeader(
-    'Access-Control-Allow-Methods',
-    'GET, POST, OPTIONS, PUT, PATCH, DELETE'
-  );
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-Requested-With,content-type,Authorization'
-  );
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, PATCH, DELETE');
+  res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
 
@@ -49,6 +70,7 @@ app.use('/api', chatRouter);
 app.use('/api', voiceRouter);
 app.use('/api', notificationsRouter);
 app.use('/api', cronRouter);
+app.use('/api', publicLeadsRouter);
 app.use('/api', publicOsRouter);
 
 // Global Error Handler for API routes
