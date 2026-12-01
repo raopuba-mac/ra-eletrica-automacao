@@ -41,6 +41,9 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
   });
   const [attachments, setAttachments] = useState<string[]>([]);
   const [attachmentsAfter, setAttachmentsAfter] = useState<string[]>([]);
+  const [isUploadingBefore, setIsUploadingBefore] = useState(false);
+  const [isUploadingAfter, setIsUploadingAfter] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (editingOrder) {
@@ -70,8 +73,14 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(form, attachments, attachmentsAfter);
-    onOpenChange(false);
+    if (isUploadingBefore || isUploadingAfter || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await onSubmit(form, attachments, attachmentsAfter);
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -163,6 +172,7 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
               accentColor="yellow"
               type="before"
               orderId={editingOrder?.id}
+              onUploadingChange={setIsUploadingBefore}
             />
 
             {form.status === 'completed' && (
@@ -192,12 +202,13 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
                   accentColor="emerald"
                   type="after"
                   orderId={editingOrder?.id}
+                  onUploadingChange={setIsUploadingAfter}
                 />
               </motion.div>
             )}
 
-            <Button type="submit" size="lg" className="w-full font-black italic uppercase h-16 rounded-3xl shadow-2xl shadow-[#EAB308]/20 tracking-tighter text-lg bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] transition-all hover:scale-[1.01]">
-              {editingOrder ? 'Salvar Certificação' : 'Protocolar Chamado'}
+            <Button type="submit" size="lg" disabled={isSubmitting || isUploadingBefore || isUploadingAfter} className="w-full font-black italic uppercase h-16 rounded-3xl shadow-2xl shadow-[#EAB308]/20 tracking-tighter text-lg bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] transition-all hover:scale-[1.01]">
+              {isSubmitting ? 'Salvando...' : (isUploadingBefore || isUploadingAfter ? 'Aguarde o envio dos anexos...' : (editingOrder ? 'Salvar Certificação' : 'Protocolar Chamado'))}
             </Button>
          </form>
       </DialogContent>
