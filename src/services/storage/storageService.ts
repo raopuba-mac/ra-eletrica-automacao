@@ -25,7 +25,9 @@ export const storageService = {
   async uploadFile(blobOrFile: Blob | File, path: string): Promise<string> {
     try {
       const storageRef = ref(storage, path);
-      const snapshot = await uploadBytes(storageRef, blobOrFile);
+      const snapshot = await uploadBytes(storageRef, blobOrFile, {
+        contentType: blobOrFile.type || 'application/octet-stream'
+      });
       const downloadUrl = await getDownloadURL(snapshot.ref);
       return downloadUrl;
     } catch (error: any) {
@@ -48,6 +50,22 @@ export const storageService = {
     const fileName = generateUniqueFileName(file);
     const fullPath = `${storagePathFolder}/${fileName}`;
     return this.uploadFile(processedBlob, fullPath);
+  },
+
+
+  /**
+   * Uploads an approved service-order video directly to Firebase Storage.
+   */
+  async uploadServiceOrderVideo(file: File, storagePathFolder: string): Promise<string> {
+    const allowedTypes = ['video/mp4', 'video/quicktime', 'video/webm'];
+    if (!allowedTypes.includes(file.type)) {
+      throw new Error('Formato de vídeo não permitido. Use MP4, MOV ou WEBM.');
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      throw new Error('O vídeo ultrapassa o limite de 50 MB.');
+    }
+    const fullPath = `${storagePathFolder}/${generateUniqueFileName(file)}`;
+    return this.uploadFile(file, fullPath);
   },
 
   /**
