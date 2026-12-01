@@ -7,7 +7,7 @@ import { Button, buttonVariants } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
-import { addDoc } from 'firebase/firestore';
+
 import { motion } from 'motion/react';
 import { Phone, Mail, ArrowRight, Sparkles, Zap, Cpu, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -51,7 +51,6 @@ export default function Home() {
     e.preventDefault();
     if (isSubmittingLead) return;
     setIsSubmittingLead(true);
-
     const formElement = e.currentTarget;
     const formData = new FormData(formElement);
     const data = {
@@ -61,30 +60,27 @@ export default function Home() {
       address: formData.get('address') as string,
       serviceType: formData.get('serviceType') as string,
     };
-
     const msg = `Olá! Meu nome é ${data.name}.\nPreciso de um serviço de: ${data.serviceType}.\nEndereço: ${data.address}\nTelefone: ${data.phone}`;
     const destinationPhone = phone && phone.trim() !== '' ? phone : '5534992609206';
-    window.open(`https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-
-    formElement.reset();
-    setIsContactDialogOpen(false);
-
+    const whatsappWindow = window.open('about:blank', '_blank');
     try {
-      const usersSnap = await getDocs(query(collection(db, 'users'), limit(1)));
-      let ownerId = 'admin';
-      if (!usersSnap.empty) {
-        ownerId = usersSnap.docs[0].id;
-      }
-
-      await addDoc(collection(db, 'leads'), {
-        userId: ownerId,
-        ...data,
-        status: 'new',
-        createdAt: Date.now(),
-        updatedAt: Date.now()
+      const response = await fetch('/api/public/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, website: formData.get('website') || '' })
       });
-    } catch (e) {
-      console.error('Erro ao salvar lead:', e);
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || 'Não foi possível registrar seus dados.');
+      }
+      if (whatsappWindow) whatsappWindow.location.href = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
+      else window.location.href = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
+      formElement.reset();
+      setIsContactDialogOpen(false);
+    } catch (error) {
+      console.error('Erro ao enviar lead:', error);
+      if (whatsappWindow) whatsappWindow.close();
+      alert(error instanceof Error ? error.message : 'Não foi possível enviar seus dados. Tente novamente.');
     } finally {
       setIsSubmittingLead(false);
     }
@@ -300,6 +296,10 @@ export default function Home() {
                   <DialogTitle className="text-3xl font-black tracking-tight">DADOS DO SERVIÇO</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleWhatsApp} className="space-y-5">
+                  <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+                    <Label htmlFor="website">Deixe este campo vazio</Label>
+                    <Input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                  </div>
                   <div className="space-y-2">
                     <Label className="font-bold flex items-center gap-2">👨 Nome Completo</Label>
                     <Input id="name" name="name" required placeholder="Ex: João da Silva" className="rounded-xl h-12 border-slate-200 bg-white" />
