@@ -8,6 +8,7 @@ import { FinancialTransaction, PaymentFormData } from '../../Financial/types/fin
 import { financialService } from '../../Financial/services/financialService';
 import { isoToTimestamp } from '../../Financial/utils/financialUtils';
 import { GenerateOSReceivableFormData } from '../components/GenerateOSReceivableModal';
+import { createSecureShareToken } from '../../../../lib/secureToken';
 
 export function useServiceOrders() {
   const { user } = useAuth();
@@ -58,7 +59,7 @@ export function useServiceOrders() {
   ) => {
     if (!user) return;
     try {
-      const shareToken = editingOrder?.shareToken || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
+      const shareToken = editingOrder?.shareToken || createSecureShareToken();
       const data = {
         userId: user.uid,
         clientId: formData.clientId,
