@@ -40,6 +40,8 @@ const trustedOrigins = new Set([
   'https://ra-eletrica.com.br',
   'https://www.ra-eletrica.com.br',
   normalizeOrigin(config.appUrl),
+  normalizeOrigin(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : ''),
+  normalizeOrigin(process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : ''),
   ...configuredOrigins,
   ...(config.nodeEnv !== 'production'
     ? ['http://localhost:3000', 'http://localhost:5173']
