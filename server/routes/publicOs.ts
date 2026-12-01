@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { getServerDb } from '../services/adminFirebase.js';
+import { publicOsReadRateLimiter, publicOsSignRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
 // Visualização pública exige token; jamais retorna documentos sensíveis completos.
-router.get('/public/os/:orderId', async (req, res) => {
+router.get('/public/os/:orderId', publicOsReadRateLimiter, async (req, res) => {
   const { orderId } = req.params;
   const token = typeof req.query.token === 'string' ? req.query.token : '';
-  if (!orderId || !token) return res.status(400).json({ error: 'ID e token obrigatórios.' });
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orderId) || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) return res.status(400).json({ error: 'ID ou token inválido.' });
   try {
     const db = getServerDb();
     const snap = await db.collection('serviceOrders').doc(orderId).get();
@@ -47,15 +48,16 @@ router.get('/public/os/:orderId', async (req, res) => {
   }
 });
 
-router.post('/public/os/:orderId/sign', async (req, res) => {
+router.post('/public/os/:orderId/sign', publicOsSignRateLimiter, async (req, res) => {
   const { orderId } = req.params;
   const { token, clientSignatureName, clientSignatureDoc } = req.body || {};
-  if (!orderId || typeof token !== 'string' || !token ||
-    typeof clientSignatureName !== 'string' || clientSignatureName.trim().length < 2) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orderId) || typeof token !== 'string' || !/^[A-Za-z0-9_-]{20,128}$/.test(token) ||
+    typeof clientSignatureName !== 'string' || clientSignatureName.trim().length < 2 || clientSignatureName.trim().length > 150 ||
+    (clientSignatureDoc !== undefined && clientSignatureDoc !== null && (typeof clientSignatureDoc !== 'string' || clientSignatureDoc.trim().length > 50))) {
     return res.status(400).json({ error: 'ID, token e nome são obrigatórios.' });
   }
-  const name = clientSignatureName.trim().slice(0, 150);
-  const docNumber = typeof clientSignatureDoc === 'string' ? clientSignatureDoc.trim().slice(0, 50) : '';
+  const name = clientSignatureName.trim();
+  const docNumber = typeof clientSignatureDoc === 'string' ? clientSignatureDoc.trim() : '';
   try {
     const db = getServerDb();
     const ref = db.collection('serviceOrders').doc(orderId);
