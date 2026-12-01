@@ -12,6 +12,7 @@ interface PhotoUploadSectionProps {
   accentColor?: 'yellow' | 'emerald';
   type?: 'before' | 'after';
   orderId?: string;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
@@ -20,7 +21,8 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
   onChangeAttachments,
   accentColor = 'yellow',
   type = 'before',
-  orderId
+  orderId,
+  onUploadingChange
 }) => {
   const { user } = useAuth();
   const [isDragging, setIsDragging] = useState(false);
@@ -30,37 +32,45 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
     const fileArray = Array.from(files);
     if (fileArray.length === 0) return;
 
+    if (!user?.uid) {
+      alert('Faça login novamente para enviar anexos.');
+      return;
+    }
+
     setIsUploading(true);
-    const userId = user?.uid || 'anonymous';
-    const folderPath = storageService.getServiceOrderPath(userId, orderId || 'draft', type);
+    onUploadingChange?.(true);
+    const folderPath = storageService.getServiceOrderPath(user.uid, orderId || 'draft', type);
 
     const newUrls: string[] = [];
-    for (const file of fileArray) {
-      try {
-        if (file.type.startsWith('image/')) {
-          const downloadUrl = await storageService.prepareAndUploadImage(file, folderPath, 1200, 1200);
-          newUrls.push(downloadUrl);
-        } else if (file.type.startsWith('video/')) {
-          const reader = new FileReader();
-          await new Promise<void>((resolve) => {
-            reader.onload = (event) => {
-              const result = event.target?.result as string;
-              if (result) newUrls.push(result);
-              resolve();
-            };
-            reader.readAsDataURL(file);
-          });
+    const errors: string[] = [];
+    try {
+      for (const file of fileArray) {
+        try {
+          if (file.type.startsWith('image/')) {
+            const downloadUrl = await storageService.prepareAndUploadImage(file, folderPath, 1200, 1200);
+            newUrls.push(downloadUrl);
+          } else if (['video/mp4', 'video/quicktime', 'video/webm'].includes(file.type)) {
+            const downloadUrl = await storageService.uploadServiceOrderVideo(file, folderPath);
+            newUrls.push(downloadUrl);
+          } else {
+            throw new Error('Formato não permitido. Use imagens ou vídeos MP4, MOV e WEBM.');
+          }
+        } catch (err: any) {
+          console.error('Falha ao enviar anexo da Ordem de Serviço:', err);
+          errors.push(`${file.name}: ${err.message || 'falha no envio'}`);
         }
-      } catch (err: any) {
-        console.error("Failed to upload image to Firebase Storage:", err);
-        alert(err.message || 'Erro ao enviar imagem.');
       }
-    }
 
-    if (newUrls.length > 0) {
-      onChangeAttachments([...attachments, ...newUrls]);
+      if (newUrls.length > 0) {
+        onChangeAttachments([...attachments, ...newUrls]);
+      }
+      if (errors.length > 0) {
+        alert(`Não foi possível enviar todos os arquivos:\n${errors.join('\n')}`);
+      }
+    } finally {
+      setIsUploading(false);
+      onUploadingChange?.(false);
     }
-    setIsUploading(false);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,7 +156,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
           </span>
           <input
             type="file"
-            accept="image/*,video/*"
+            accept="image/*,video/mp4,video/quicktime,video/webm"
             multiple
             disabled={isUploading}
             onChange={handleFileUpload}
@@ -157,8 +167,8 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
         <div className="grid grid-cols-2 gap-2">
           {attachments.map((file, idx) => (
             <div key={idx} className="relative group aspect-square rounded-2xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900">
-              {file.startsWith('data:video/') ? (
-                <embed src={file} className="w-full h-full object-cover" />
+              {/\.(mp4|mov|webm)(\?|#|$)/i.test(file) ? (
+                <video src={file} controls className="w-full h-full object-cover" />
               ) : (
                 <img src={file} className="w-full h-full object-cover" alt={`Evidence ${idx}`} referrerPolicy="no-referrer" />
               )}
