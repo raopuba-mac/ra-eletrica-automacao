@@ -3,6 +3,7 @@ import { db } from '../../../../lib/firebase';
 import { ServiceOrderStatus, Client, ServiceOrder } from '../types/serviceOrder.types';
 import { FinancialTransaction } from '../../Financial/types/financial.types';
 import { getDerivedStatus } from '../../Financial/utils/financialUtils';
+import { createSecureShareToken } from '../../../../lib/secureToken';
 
 export const statusColors: Record<ServiceOrderStatus, string> = {
   scheduled: 'bg-yellow-100 text-yellow-800',
@@ -62,7 +63,7 @@ export const shareWhatsApp = async (
 
   let token = order.shareToken;
   if (!token) {
-    token = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+    token = createSecureShareToken();
     try {
       await updateDoc(doc(db, 'serviceOrders', order.id), {
         shareToken: token,
