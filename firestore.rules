@@ -39,6 +39,93 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
+
+    // OS media must be Storage URLs, never embedded Data URLs/Base64.
+    function isValidMediaItem(media, index) {
+      return media[index] is string
+        && media[index].size() <= 2048
+        && !media[index].matches('^[dD][aA][tT][aA]:.*');
+    }
+
+    function isValidMediaRange0(media) {
+      let p0 = media.size() <= 0 || isValidMediaItem(media, 0);
+      let p1 = media.size() <= 1 || isValidMediaItem(media, 1);
+      let p2 = media.size() <= 2 || isValidMediaItem(media, 2);
+      let p3 = media.size() <= 3 || isValidMediaItem(media, 3);
+      let p4 = media.size() <= 4 || isValidMediaItem(media, 4);
+      let p5 = media.size() <= 5 || isValidMediaItem(media, 5);
+      let p6 = media.size() <= 6 || isValidMediaItem(media, 6);
+      let p7 = media.size() <= 7 || isValidMediaItem(media, 7);
+      let p8 = media.size() <= 8 || isValidMediaItem(media, 8);
+      let p9 = media.size() <= 9 || isValidMediaItem(media, 9);
+      return p0 && p1 && p2 && p3 && p4 && p5 && p6 && p7 && p8 && p9;
+    }
+
+    function isValidMediaRange1(media) {
+      let p10 = media.size() <= 10 || isValidMediaItem(media, 10);
+      let p11 = media.size() <= 11 || isValidMediaItem(media, 11);
+      let p12 = media.size() <= 12 || isValidMediaItem(media, 12);
+      let p13 = media.size() <= 13 || isValidMediaItem(media, 13);
+      let p14 = media.size() <= 14 || isValidMediaItem(media, 14);
+      let p15 = media.size() <= 15 || isValidMediaItem(media, 15);
+      let p16 = media.size() <= 16 || isValidMediaItem(media, 16);
+      let p17 = media.size() <= 17 || isValidMediaItem(media, 17);
+      let p18 = media.size() <= 18 || isValidMediaItem(media, 18);
+      let p19 = media.size() <= 19 || isValidMediaItem(media, 19);
+      return p10 && p11 && p12 && p13 && p14 && p15 && p16 && p17 && p18 && p19;
+    }
+
+    function isValidMediaRange2(media) {
+      let p20 = media.size() <= 20 || isValidMediaItem(media, 20);
+      let p21 = media.size() <= 21 || isValidMediaItem(media, 21);
+      let p22 = media.size() <= 22 || isValidMediaItem(media, 22);
+      let p23 = media.size() <= 23 || isValidMediaItem(media, 23);
+      let p24 = media.size() <= 24 || isValidMediaItem(media, 24);
+      let p25 = media.size() <= 25 || isValidMediaItem(media, 25);
+      let p26 = media.size() <= 26 || isValidMediaItem(media, 26);
+      let p27 = media.size() <= 27 || isValidMediaItem(media, 27);
+      let p28 = media.size() <= 28 || isValidMediaItem(media, 28);
+      let p29 = media.size() <= 29 || isValidMediaItem(media, 29);
+      return p20 && p21 && p22 && p23 && p24 && p25 && p26 && p27 && p28 && p29;
+    }
+
+    function isValidMediaRange3(media) {
+      let p30 = media.size() <= 30 || isValidMediaItem(media, 30);
+      let p31 = media.size() <= 31 || isValidMediaItem(media, 31);
+      let p32 = media.size() <= 32 || isValidMediaItem(media, 32);
+      let p33 = media.size() <= 33 || isValidMediaItem(media, 33);
+      let p34 = media.size() <= 34 || isValidMediaItem(media, 34);
+      let p35 = media.size() <= 35 || isValidMediaItem(media, 35);
+      let p36 = media.size() <= 36 || isValidMediaItem(media, 36);
+      let p37 = media.size() <= 37 || isValidMediaItem(media, 37);
+      let p38 = media.size() <= 38 || isValidMediaItem(media, 38);
+      let p39 = media.size() <= 39 || isValidMediaItem(media, 39);
+      return p30 && p31 && p32 && p33 && p34 && p35 && p36 && p37 && p38 && p39;
+    }
+
+    function isValidMediaRange4(media) {
+      let p40 = media.size() <= 40 || isValidMediaItem(media, 40);
+      let p41 = media.size() <= 41 || isValidMediaItem(media, 41);
+      let p42 = media.size() <= 42 || isValidMediaItem(media, 42);
+      let p43 = media.size() <= 43 || isValidMediaItem(media, 43);
+      let p44 = media.size() <= 44 || isValidMediaItem(media, 44);
+      let p45 = media.size() <= 45 || isValidMediaItem(media, 45);
+      let p46 = media.size() <= 46 || isValidMediaItem(media, 46);
+      let p47 = media.size() <= 47 || isValidMediaItem(media, 47);
+      let p48 = media.size() <= 48 || isValidMediaItem(media, 48);
+      let p49 = media.size() <= 49 || isValidMediaItem(media, 49);
+      return p40 && p41 && p42 && p43 && p44 && p45 && p46 && p47 && p48 && p49;
+    }
+
+    function isValidMediaList(media) {
+      return media.size() <= 50
+        && isValidMediaRange0(media)
+        && isValidMediaRange1(media)
+        && isValidMediaRange2(media)
+        && isValidMediaRange3(media)
+        && isValidMediaRange4(media);
+    }
+
     // --- Collections ---
 
     // 1. Users Profile
@@ -105,7 +192,7 @@ service cloud.firestore {
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'notes', 'updatedAt']);
 
-      allow delete: if isValidId(clientId) && isOwner(existing().userId);
+      allow delete: if false;
     }
 
     // 3. Quotes
@@ -157,8 +244,8 @@ service cloud.firestore {
          let pSched = !('scheduledDate' in data) || (data.scheduledDate is string && data.scheduledDate.size() <= 100);
          let pSchedTime = !('scheduledTime' in data) || (data.scheduledTime is string && data.scheduledTime.size() <= 50);
          let pPrice = !('finalPrice' in data) || (data.finalPrice is string && data.finalPrice.size() <= 50);
-         let pPhotos = !('photos' in data) || (data.photos is list && data.photos.size() <= 50);
-         let pPhotosAfter = !('photosAfter' in data) || (data.photosAfter is list && data.photosAfter.size() <= 50);
+         let pPhotos = !('photos' in data) || (data.photos is list && isValidMediaList(data.photos));
+         let pPhotosAfter = !('photosAfter' in data) || (data.photosAfter is list && isValidMediaList(data.photosAfter));
          return hasCore && hasMaxKeys && isTypes && pQuoteId && pDesc && pSched && pSchedTime && pPrice && pPhotos && pPhotosAfter;
       }
 
