@@ -1,5 +1,7 @@
 import {
   collection,
+  query,
+  where,
   onSnapshot,
   addDoc,
   deleteDoc,
@@ -15,11 +17,12 @@ import { PortfolioItem } from '../types/portfolio.types';
 
 export const portfolioService = {
   subscribeToPortfolio(
+    userId: string,
     onSuccess: (items: PortfolioItem[]) => void,
     onError?: (err: any) => void
   ): Unsubscribe {
     return onSnapshot(
-      collection(db, 'portfolio'),
+      query(collection(db, 'portfolio'), where('userId', '==', userId)),
       (snap) => {
         const items = snap.docs.map((d) => ({
           id: d.id,
