@@ -57,9 +57,12 @@ export function usePortfolio() {
   };
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setItems([]);
+      return;
+    }
 
-    const unsubItems = portfolioService.subscribeToPortfolio((data) => {
+    const unsubItems = portfolioService.subscribeToPortfolio(user.uid, (data) => {
       setItems(data);
     });
 
