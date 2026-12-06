@@ -76,7 +76,9 @@ export const shareWhatsApp = async (
     }
 
       const ref = doc(db, 'serviceOrders', order.id);
-      const snapshot = await getDocFromServer(ref);
+      const snapshot = await getDocFromServer(ref).catch(() => {
+        throw new Error('Não foi possível consultar a OS no Firestore. Confira a conexão e a sessão do ERP.');
+      });
       if (!snapshot.exists() || snapshot.data().status !== 'completed') {
         throw new Error('A OS não está concluída ou não está mais disponível.');
       }
@@ -98,7 +100,20 @@ export const shareWhatsApp = async (
       }
 
       // Never send a document link before the public endpoint accepts it.
-      const response = await fetch(`/api/public/os/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`, { cache: 'no-store', credentials: 'omit' });
+      let response: Response;
+      try {
+        // Preserve only same-origin deployment cookies; the public API still
+        // requires the OS token and never relies on Firebase login.
+        response = await fetch(`/api/public/os/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`, {
+          cache: 'no-store', credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        });
+      } catch {
+        throw new Error('Falha de conexão com a API pública da OS. Verifique a disponibilidade do Preview no Vercel.');
+      }
+      if (response.redirected || !response.headers.get('content-type')?.includes('application/json')) {
+        throw new Error('A API pública retornou uma página em vez do comprovante. Verifique a proteção do Preview no Vercel.');
+      }
       if (!response.ok) {
         if (response.status === 403) throw new Error('O servidor recusou o link da OS (403). Nenhuma mensagem foi enviada. Não altere as permissões.');
         if (response.status === 503) throw new Error('O comprovante está temporariamente indisponível (503). Nenhuma mensagem foi enviada.');
