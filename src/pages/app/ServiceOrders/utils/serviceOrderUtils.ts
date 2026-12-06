@@ -1,4 +1,4 @@
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, runTransaction } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 import { resolveOwnerMedia } from '../../../../services/storage/mediaAccess';
 import { ServiceOrderStatus, Client, ServiceOrder } from '../types/serviceOrder.types';
@@ -63,20 +63,6 @@ export const shareWhatsApp = async (
     return;
   }
 
-  let token = order.shareToken;
-  if (!token) {
-    token = createSecureShareToken();
-    try {
-      await updateDoc(doc(db, 'serviceOrders', order.id), {
-        shareToken: token,
-        updatedAt: Date.now()
-      });
-      order.shareToken = token;
-    } catch (e) {
-      console.warn('Erro ao atualizar shareToken na OS:', e);
-    }
-  }
-
   const phone = client.phone.replace(/\D/g, '');
   let text = '';
 
@@ -86,11 +72,62 @@ export const shareWhatsApp = async (
     const dueDateStr = new Date(financialTx.dueDate).toLocaleDateString('pt-BR');
     text = `Olá, ${client.name}! Tudo bem?\n\nSegue a cobrança referente à Ordem de Serviço *#${order.id.slice(0, 8).toUpperCase()}*:\n\n🛠 *Descrição:* ${order.description}\n💰 *Valor:* R$ ${formattedAmount}\n📅 *Vencimento:* ${dueDateStr}\n\nQualquer dúvida estou à disposição para envio da chave PIX ou dados bancários!`;
   } else {
-    const docUrl = window.location.origin + `/os/${order.id}?token=${token}`;
-    const price = order.finalPrice ? `\n\n💰 *Valor do Investimento:* R$ ${Number(order.finalPrice).toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : '';
-    text = `Olá, ${client.name}! Tudo bem?\n\nA sua Ordem de Serviço foi atualizada para *Concluída*!\n\n🛠 *Descrição:* ${order.description}${price}\n\n✅ *Veja o comprovante completo com fotos de antes/depois no link abaixo:*\n${docUrl}\n\nMuito obrigado pela preferência!`;
+    if (order.status !== 'completed') {
+      alert('Conclua a OS antes de compartilhar o comprovante.');
+      return;
+    }
+
+    // Reserve the tab during the user gesture (including Safari/iPad).
+    const pendingTab = window.open('about:blank', '_blank');
+    if (pendingTab) pendingTab.opener = null;
+    try {
+      const ref = doc(db, 'serviceOrders', order.id);
+      const snapshot = await getDocFromServer(ref);
+      if (!snapshot.exists() || snapshot.data().status !== 'completed') {
+        throw new Error('A OS não está concluída ou não está mais disponível.');
+      }
+      const validToken = (value: unknown): value is string =>
+        typeof value === 'string' && /^[A-Za-z0-9_-]{16,128}$/.test(value);
+      let token = snapshot.data().shareToken;
+      if (!validToken(token)) {
+        token = await runTransaction(db, async transaction => {
+          const current = await transaction.get(ref);
+          if (!current.exists() || current.data().status !== 'completed') {
+            throw new Error('A OS não está concluída ou não está mais disponível.');
+          }
+          const existing = current.data().shareToken;
+          if (validToken(existing)) return existing;
+          const created = createSecureShareToken();
+          transaction.update(ref, { shareToken: created, updatedAt: Date.now() });
+          return created;
+        });
+      }
+
+      // Never send a document link before the public endpoint accepts it.
+      const response = await fetch(`/api/public/os/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`, { cache: 'no-store', credentials: 'omit' });
+      if (!response.ok) {
+        if (response.status === 403) throw new Error('O servidor recusou o link da OS (403). Nenhuma mensagem foi enviada. Não altere as permissões.');
+        if (response.status === 503) throw new Error('O comprovante está temporariamente indisponível (503). Nenhuma mensagem foi enviada.');
+        throw new Error(`Não foi possível validar o comprovante (HTTP ${response.status}).`);
+      }
+      const verified = await response.json();
+      if (verified.id !== order.id || verified.status !== 'completed') {
+        throw new Error('O servidor não confirmou a OS correta.');
+      }
+      const docUrl = window.location.origin + `/os/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`;
+      const price = order.finalPrice ? `\n\n💰 *Valor do Investimento:* R$ ${Number(order.finalPrice).toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : '';
+      text = `Olá, ${client.name}! Tudo bem?\n\nA sua Ordem de Serviço foi atualizada para *Concluída*!\n\n🛠 *Descrição:* ${order.description}${price}\n\n✅ *Veja o comprovante completo com fotos de antes/depois no link abaixo:*\n${docUrl}\n\nMuito obrigado pela preferência!`;
+      const shareUrl = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
+      if (pendingTab && !pendingTab.closed) pendingTab.location.replace(shareUrl);
+      else window.location.assign(shareUrl);
+      return;
+    } catch (error) {
+      if (pendingTab && !pendingTab.closed) pendingTab.close();
+      alert(error instanceof Error ? error.message : 'Não foi possível validar o comprovante.');
+      return;
+    }
   }
 
   const url = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank');
+  window.open(url, '_blank', 'noopener,noreferrer');
 };
