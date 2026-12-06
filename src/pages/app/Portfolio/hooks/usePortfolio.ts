@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../../components/AuthProvider';
-import { portfolioService } from '../services/portfolioService';
+import { portfolioService, portfolioUploadsEnabled } from '../services/portfolioService';
 import {
   PortfolioItem,
   PortfolioFormData,
@@ -19,7 +19,7 @@ export function usePortfolio() {
     title: '',
     description: '',
     category: '',
-    isPublic: true,
+    isPublic: !portfolioUploadsEnabled,
   });
   const [photo, setPhoto] = useState<string | null>(null);
   const [mediaUrlsText, setMediaUrlsText] = useState('');
@@ -97,20 +97,26 @@ export function usePortfolio() {
     let currentPhoto = photo;
     let currentMediaText = mediaUrlsText;
 
-    const imageFiles = fileArray.filter((f) => f.type.startsWith('image/'));
-    const userId = user?.uid || 'anonymous';
+    if (!user?.uid || isSaving) return;
+    const imageFiles = fileArray.filter((f) => f.type.startsWith('image/') || (portfolioUploadsEnabled && ['video/mp4', 'video/quicktime', 'video/webm'].includes(f.type)));
+    if (imageFiles.length !== fileArray.length) showToast('Arquivos não suportados foram ignorados.', 'error');
+    const userId = user.uid;
 
     setIsSaving(true);
     for (let i = 0; i < imageFiles.length; i++) {
       const file = imageFiles[i];
+      if (parseMediaUrlsText(currentMediaText).length >= 50 && (currentPhoto || !file.type.startsWith('image/'))) {
+        showToast('Limite de 50 mídias adicionais por projeto.', 'error');
+        break;
+      }
       try {
-        const downloadUrl = await portfolioService.uploadProjectImage(
+        const downloadUrl = await portfolioService.uploadProjectMedia(
           userId,
           editingId,
           file
         );
 
-        if (!currentPhoto && i === 0) {
+        if (!currentPhoto && file.type.startsWith('image/')) {
           currentPhoto = downloadUrl;
           setPhoto(downloadUrl);
         } else {
@@ -122,7 +128,7 @@ export function usePortfolio() {
       } catch (err: any) {
         console.error('Error processing file', file.name, err);
         showToast(
-          err.message || 'Erro ao enviar imagem ao Firebase Storage.',
+          err.message || 'Erro ao enviar mídia.',
           'error'
         );
       }
@@ -157,7 +163,7 @@ export function usePortfolio() {
   };
 
   const resetForm = () => {
-    setForm({ title: '', description: '', category: '', isPublic: true });
+    setForm({ title: '', description: '', category: '', isPublic: !portfolioUploadsEnabled });
     setPhoto(null);
     setMediaUrlsText('');
     setEditingId(null);
