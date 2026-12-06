@@ -1,6 +1,18 @@
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import { prepareImageForUpload } from '../../lib/imageHandler';
+import { supabasePrivateStorage } from './supabasePrivateStorage';
+import { isPrivateMedia } from './mediaAccess';
+
+const osSupabaseEnabled = import.meta.env.VITE_SUPABASE_OS_UPLOADS === 'true';
+
+function privateOrderPath(path: string): string | null {
+  const match = /^users\/([A-Za-z0-9_-]+)\/service-orders\/([A-Za-z0-9_-]+)\/(before|after)\/([A-Za-z0-9_.-]+)$/.exec(path);
+  if (!match) return null;
+  const [, uid, order, section, filename] = match;
+  return [uid, 'service-orders', order === 'draft' ? 'draft-' + crypto.randomUUID() : order, section, filename].join('/');
+}
+
 
 /**
  * Generates a unique filename preserving extension or defaulting to .jpg
@@ -24,6 +36,13 @@ export const storageService = {
    */
   async uploadFile(blobOrFile: Blob | File, path: string): Promise<string> {
     try {
+      const objectPath = osSupabaseEnabled ? privateOrderPath(path) : null;
+      if (objectPath) {
+        return await supabasePrivateStorage.upload(blobOrFile, { bucket: 'service-orders', path: objectPath });
+      }
+      if (osSupabaseEnabled && /^users\/[^/]+\/service-orders\//.test(path)) {
+        throw new Error('Caminho da ordem de serviço inválido.');
+      }
       const storageRef = ref(storage, path);
       const snapshot = await uploadBytes(storageRef, blobOrFile, {
         contentType: blobOrFile.type || 'application/octet-stream'
@@ -47,7 +66,7 @@ export const storageService = {
     quality = 0.8
   ): Promise<string> {
     const processedBlob = await prepareImageForUpload(file, maxWidth, maxHeight, quality);
-    const fileName = generateUniqueFileName(file);
+    const fileName = generateUniqueFileName().replace(/\.jpg$/, processedBlob.type === 'image/png' ? '.png' : processedBlob.type === 'image/webp' ? '.webp' : '.jpg');
     const fullPath = `${storagePathFolder}/${fileName}`;
     return this.uploadFile(processedBlob, fullPath);
   },
@@ -101,6 +120,10 @@ export const storageService = {
    * Fails gracefully if file is not found or is a Base64 string.
    */
   async deleteFileByUrl(fileUrl: string): Promise<void> {
+    if (isPrivateMedia(fileUrl || '')) {
+      await supabasePrivateStorage.remove(fileUrl);
+      return;
+    }
     if (!fileUrl || !fileUrl.includes('firebasestorage.googleapis.com')) {
       return; // Not a Firebase Storage URL or already Base64
     }
