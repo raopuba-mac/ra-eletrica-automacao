@@ -4,6 +4,7 @@ import { Zap, Camera, Clock, CheckCircle2, Phone, ArrowLeft, Download } from 'lu
 import { motion } from 'motion/react';
 import { Button } from '../../components/ui/button';
 import SEO from '../../components/SEO';
+import { isVideoMedia } from '../../services/storage/mediaAccess';
 
 export default function OSView() {
   const { orderId } = useParams();
@@ -236,7 +237,7 @@ export default function OSView() {
                          {order.photos && order.photos.length > 0 ? (
                             order.photos.map((p: string, idx: number) => (
                                <div key={idx} className="aspect-square rounded-2xl overflow-hidden border border-slate-100 shadow-sm transition hover:scale-105 active:scale-95 cursor-zoom-in">
-                                  <img src={p} alt="Antes" className="w-full h-full object-cover" />
+                                  {isVideoMedia(p) ? <video src={p} controls playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={p} alt="Antes" referrerPolicy="no-referrer" className="w-full h-full object-cover" />}
                                </div>
                             ))
                          ) : (
@@ -258,7 +259,7 @@ export default function OSView() {
                          {order.photosAfter && order.photosAfter.length > 0 ? (
                             order.photosAfter.map((p: string, idx: number) => (
                                <div key={idx} className="aspect-square rounded-2xl overflow-hidden border border-primary/20 shadow-lg shadow-primary/5 transition hover:scale-105 active:scale-95 cursor-zoom-in">
-                                  <img src={p} alt="Depois" className="w-full h-full object-cover" />
+                                  {isVideoMedia(p) ? <video src={p} controls playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={p} alt="Depois" referrerPolicy="no-referrer" className="w-full h-full object-cover" />}
                                </div>
                             ))
                          ) : (
