@@ -8,6 +8,7 @@ import notificationsRouter from './server/routes/notifications.js';
 import cronRouter from './server/routes/cron.js';
 import publicOsRouter from './server/routes/publicOs.js';
 import publicLeadsRouter from './server/routes/publicLeads.js';
+import storageSessionRouter from './server/routes/storageSession.js';
 import { startScheduler } from './server/services/scheduler.service.js';
 import { errorHandler } from './server/middleware/errorHandler.js';
 
@@ -74,6 +75,7 @@ app.use('/api', notificationsRouter);
 app.use('/api', cronRouter);
 app.use('/api', publicLeadsRouter);
 app.use('/api', publicOsRouter);
+app.use('/api', storageSessionRouter);
 
 // Global Error Handler for API routes
 app.use(errorHandler);
