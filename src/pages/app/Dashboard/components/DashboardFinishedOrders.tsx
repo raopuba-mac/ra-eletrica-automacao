@@ -1,4 +1,5 @@
 import React from 'react';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Wrench, ArrowRight } from 'lucide-react';
 import { format } from 'date-fns';
@@ -43,7 +44,7 @@ export const DashboardFinishedOrders: React.FC<DashboardFinishedOrdersProps> = (
                     <div className="relative">
                       <div className="w-16 h-16 rounded-2xl bg-slate-100 overflow-hidden border border-slate-200">
                         {order.photosAfter && order.photosAfter[0] ? (
-                          <img src={order.photosAfter[0]} className="w-full h-full object-cover transition-all" alt="Foto do Serviço" />
+                          <PrivateMedia src={order.photosAfter[0]} className="w-full h-full object-cover transition-all" alt="Foto do Serviço" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-slate-400">
                             <Wrench className="w-6 h-6 outline-none" />
