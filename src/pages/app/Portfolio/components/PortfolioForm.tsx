@@ -13,6 +13,7 @@ import {
 import { Plus } from 'lucide-react';
 import { PortfolioFormData } from '../types/portfolio.types';
 import { PortfolioMediaUpload } from './PortfolioMediaUpload';
+import { portfolioUploadsEnabled } from '../services/portfolioService';
 
 interface PortfolioFormProps {
   isDialogOpen: boolean;
@@ -55,6 +56,7 @@ export const PortfolioForm: React.FC<PortfolioFormProps> = ({
     <Dialog
       open={isDialogOpen}
       onOpenChange={(open) => {
+        if (!open && isSaving) return;
         setIsDialogOpen(open);
         if (!open) onResetForm();
       }}
@@ -124,6 +126,9 @@ export const PortfolioForm: React.FC<PortfolioFormProps> = ({
               className="min-h-[80px] bg-slate-50"
             />
           </div>
+          {portfolioUploadsEnabled && <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.isPublic} onChange={e => setForm({ ...form, isPublic: e.target.checked })} /> Publicar no site (desmarque para salvar como rascunho)
+          </label>}
           <Button
             type="submit"
             size="lg"
@@ -134,7 +139,7 @@ export const PortfolioForm: React.FC<PortfolioFormProps> = ({
               ? 'Enviando...'
               : editingId
               ? 'Salvar Alterações'
-              : 'Publicar Projeto'}
+              : form.isPublic ? 'Publicar Projeto' : 'Salvar Rascunho'}
           </Button>
         </form>
       </DialogContent>
