@@ -14,6 +14,10 @@ import { db } from '../../../../lib/firebase';
 import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import { storageService } from '../../../../services/storage/storageService';
 import { PortfolioItem } from '../types/portfolio.types';
+import { prepareImageForUpload } from '../../../../lib/imageHandler';
+import { supabasePrivateStorage } from '../../../../services/storage/supabasePrivateStorage';
+
+export const portfolioUploadsEnabled = import.meta.env.VITE_SUPABASE_PORTFOLIO_UPLOADS === 'true';
 
 export const portfolioService = {
   subscribeToPortfolio(
@@ -102,6 +106,27 @@ export const portfolioService = {
       1200,
       1200
     );
+  },
+
+  async uploadProjectMedia(userId: string, editingId: string | null, file: File): Promise<string> {
+    if (!portfolioUploadsEnabled) {
+      if (!file.type.startsWith('image/')) throw new Error('Envio de vídeos ainda não habilitado neste ambiente.');
+      return this.uploadProjectImage(userId, editingId, file);
+    }
+    if (!userId || !/^[A-Za-z0-9_-]+$/.test(userId) || (editingId && !/^[A-Za-z0-9_-]+$/.test(editingId))) {
+      throw new Error('Sessão ou projeto inválido.');
+    }
+    const isImage = file.type.startsWith('image/');
+    const videoExtensions: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+    if (!isImage && !videoExtensions[file.type]) throw new Error('Use imagens ou vídeos MP4, MOV ou WEBM.');
+    if (!isImage && file.size > 50 * 1024 * 1024) throw new Error('O vídeo ultrapassa 50 MB.');
+    const blob = isImage ? await prepareImageForUpload(file, 1200, 1200, 0.8) : file;
+    const ext = isImage
+      ? (blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg')
+      : videoExtensions[file.type];
+    const projectPath = editingId || 'draft-' + crypto.randomUUID();
+    const path = [userId, 'portfolio', projectPath, crypto.randomUUID() + '.' + ext].join('/');
+    return supabasePrivateStorage.upload(blob, { bucket: 'portfolio', path });
   },
 
   async savePortfolioItem(
