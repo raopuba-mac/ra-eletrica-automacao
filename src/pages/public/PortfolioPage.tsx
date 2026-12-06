@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, limit, doc, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
@@ -315,13 +315,18 @@ export default function PortfolioPage() {
     async function fetchData() {
       setLoading(true);
       try {
-        // Query for portfolio items - fetching and then filtering to avoid index requirements
-        const portSnap = await getDocs(query(collection(db, 'portfolio'), limit(30)));
+        // Query only explicitly public items belonging to the canonical site owner.
+        const config = await getDoc(doc(db, 'site_settings', 'public_config'));
+        const ownerId = config.data()?.ownerId;
+        if (typeof ownerId !== 'string' || !ownerId) {
+          setPortfolio([]);
+          return;
+        }
+        const portSnap = await getDocs(query(collection(db, 'portfolio'), where('userId', '==', ownerId), where('isPublic', '==', true), limit(30)));
         const p: Portfolio[] = [];
         portSnap.forEach(d => {
           const data = d.data();
-          // Show if isPublic is not explicitly false (handles legacy data)
-          if (data.isPublic !== false) {
+          if (data.isPublic === true && data.userId === ownerId) {
              p.push({ id: d.id, ...data } as Portfolio);
           }
         });
