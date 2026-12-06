@@ -1,5 +1,6 @@
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
+import { resolveOwnerMedia } from '../../../../services/storage/mediaAccess';
 import { ServiceOrderStatus, Client, ServiceOrder } from '../types/serviceOrder.types';
 import { FinancialTransaction } from '../../Financial/types/financial.types';
 import { getDerivedStatus } from '../../Financial/utils/financialUtils';
@@ -32,7 +33,8 @@ export const sanitizeForPDF = (text: string): string => {
 
 export const getBase64ImageFromUrl = async (imageUrl: string): Promise<string> => {
   try {
-    const res = await fetch(imageUrl);
+    const res = await fetch(await resolveOwnerMedia(imageUrl));
+    if (!res.ok) throw new Error('Imagem indisponível');
     const blob = await res.blob();
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
