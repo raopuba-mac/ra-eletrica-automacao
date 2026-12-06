@@ -56,11 +56,10 @@ export const shareWhatsApp = async (
   order: ServiceOrder,
   clients: Client[],
   financialTx?: FinancialTransaction | null
-): Promise<void> => {
+): Promise<{ whatsappUrl: string; documentUrl: string } | null> => {
   const client = clients.find(c => c.id === order.clientId);
   if (!client || !client.phone) {
-    alert('Cliente não encontrado ou sem telefone cadastrado.');
-    return;
+    throw new Error('Cliente não encontrado ou sem telefone cadastrado.');
   }
 
   const phone = client.phone.replace(/\D/g, '');
@@ -73,14 +72,9 @@ export const shareWhatsApp = async (
     text = `Olá, ${client.name}! Tudo bem?\n\nSegue a cobrança referente à Ordem de Serviço *#${order.id.slice(0, 8).toUpperCase()}*:\n\n🛠 *Descrição:* ${order.description}\n💰 *Valor:* R$ ${formattedAmount}\n📅 *Vencimento:* ${dueDateStr}\n\nQualquer dúvida estou à disposição para envio da chave PIX ou dados bancários!`;
   } else {
     if (order.status !== 'completed') {
-      alert('Conclua a OS antes de compartilhar o comprovante.');
-      return;
+      throw new Error('Conclua a OS antes de compartilhar o comprovante.');
     }
 
-    // Reserve the tab during the user gesture (including Safari/iPad).
-    const pendingTab = window.open('about:blank', '_blank');
-    if (pendingTab) pendingTab.opener = null;
-    try {
       const ref = doc(db, 'serviceOrders', order.id);
       const snapshot = await getDocFromServer(ref);
       if (!snapshot.exists() || snapshot.data().status !== 'completed') {
@@ -117,17 +111,10 @@ export const shareWhatsApp = async (
       const docUrl = window.location.origin + `/os/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`;
       const price = order.finalPrice ? `\n\n💰 *Valor do Investimento:* R$ ${Number(order.finalPrice).toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : '';
       text = `Olá, ${client.name}! Tudo bem?\n\nA sua Ordem de Serviço foi atualizada para *Concluída*!\n\n🛠 *Descrição:* ${order.description}${price}\n\n✅ *Veja o comprovante completo com fotos de antes/depois no link abaixo:*\n${docUrl}\n\nMuito obrigado pela preferência!`;
-      const shareUrl = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
-      if (pendingTab && !pendingTab.closed) pendingTab.location.replace(shareUrl);
-      else window.location.assign(shareUrl);
-      return;
-    } catch (error) {
-      if (pendingTab && !pendingTab.closed) pendingTab.close();
-      alert(error instanceof Error ? error.message : 'Não foi possível validar o comprovante.');
-      return;
-    }
+      return { whatsappUrl: `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`, documentUrl: docUrl };
   }
 
   const url = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
+  return null;
 };
