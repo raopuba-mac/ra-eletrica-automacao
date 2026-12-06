@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { Camera, Trash2, Loader2 } from 'lucide-react';
 import { Label } from '../../../../components/ui/label';
 import { cn } from '../../../../lib/utils';
@@ -125,7 +126,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
         <span>{label}</span>
         {isUploading && (
           <span className="flex items-center gap-1.5 text-amber-400 text-[9px] normal-case not-italic animate-pulse">
-            <Loader2 className="w-3 h-3 animate-spin" /> Enviando ao Firebase Storage...
+            <Loader2 className="w-3 h-3 animate-spin" /> Enviando anexo...
           </span>
         )}
       </Label>
@@ -192,11 +193,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
         <div className="grid grid-cols-2 gap-2">
           {attachments.map((file, idx) => (
             <div key={idx} className="relative group aspect-square rounded-2xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900">
-              {/\.(mp4|mov|webm)(\?|#|$)/i.test(file) ? (
-                <video src={file} controls className="w-full h-full object-cover" />
-              ) : (
-                <img src={file} className="w-full h-full object-cover" alt={`Evidence ${idx}`} referrerPolicy="no-referrer" />
-              )}
+              <PrivateMedia src={file} className="w-full h-full object-cover" alt={`Evidência ${idx + 1}`} />
               <button
                 type="button"
                 onClick={() => removeAttachment(idx)}
