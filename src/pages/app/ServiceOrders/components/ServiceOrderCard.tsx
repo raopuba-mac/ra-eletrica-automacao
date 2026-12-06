@@ -1,4 +1,5 @@
 import React from 'react';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { motion } from 'motion/react';
 import { User as UserIcon, Printer, Trash2, Edit, Send, DollarSign, CheckCircle2, ExternalLink } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
@@ -88,7 +89,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
                <div className="grid grid-cols-2 gap-2">
                   {(order.photos || []).slice(0, 2).map((file: string, i: number) => (
                      <div key={i} className="aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 group/img">
-                        <img src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Antes ${i}`} />
+                        <PrivateMedia src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Antes ${i}`} />
                      </div>
                   ))}
                   {(!order.photos || order.photos.length === 0) && (
@@ -105,7 +106,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
                <div className="grid grid-cols-2 gap-2">
                   {(order.photosAfter || []).slice(0, 2).map((file: string, i: number) => (
                      <div key={i} className="aspect-square rounded-2xl overflow-hidden bg-emerald-50 border border-emerald-100 group/img">
-                        <img src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Depois ${i}`} />
+                        <PrivateMedia src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Depois ${i}`} />
                      </div>
                   ))}
                   {(!order.photosAfter || order.photosAfter.length === 0) && (
