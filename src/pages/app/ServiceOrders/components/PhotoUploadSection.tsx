@@ -4,6 +4,7 @@ import { Label } from '../../../../components/ui/label';
 import { cn } from '../../../../lib/utils';
 import { storageService } from '../../../../services/storage/storageService';
 import { useAuth } from '../../../../components/AuthProvider';
+import { runStorageDiagnostic, storageDiagnosticAvailable } from '../../../../services/storage/storageDiagnostic';
 
 interface PhotoUploadSectionProps {
   label: string;
@@ -27,6 +28,20 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
   const { user } = useAuth();
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [diagnosticRunning, setDiagnosticRunning] = useState(false);
+  const [diagnosticResult, setDiagnosticResult] = useState('');
+
+  const testStorage = async () => {
+    setDiagnosticRunning(true);
+    setDiagnosticResult('');
+    try {
+      setDiagnosticResult(await runStorageDiagnostic());
+    } catch (error) {
+      setDiagnosticResult(error instanceof Error ? error.message : 'Falha no diagnóstico.');
+    } finally {
+      setDiagnosticRunning(false);
+    }
+  };
 
   const processUploadedFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
@@ -114,6 +129,16 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
           </span>
         )}
       </Label>
+      {type === 'before' && user?.uid && storageDiagnosticAvailable() && (
+        <div className="rounded-xl border border-slate-700 p-3 text-xs text-slate-200">
+          <button type="button" disabled={diagnosticRunning || isUploading} onClick={testStorage}
+            className="rounded-lg bg-slate-700 px-3 py-2 font-semibold text-white disabled:opacity-50">
+            {diagnosticRunning ? 'Testando Supabase...' : 'Testar armazenamento Supabase'}
+          </button>
+          <p className="mt-2 text-slate-400">Teste isolado com uma imagem gerada automaticamente. Não altera a OS.</p>
+          {diagnosticResult && <p role="status" className="mt-2 whitespace-pre-wrap break-words">{diagnosticResult}</p>}
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
           onDragEnter={handleDrag}
