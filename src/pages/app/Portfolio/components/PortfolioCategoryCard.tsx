@@ -8,6 +8,9 @@ interface PortfolioCategoryCardProps {
   category: CategoryInfo;
   imageUrl?: string;
   isUploading: boolean;
+  isBusy: boolean;
+  canRestore: boolean;
+  onRestore: (id: string) => void;
   onUpload: (id: string, file: File) => void;
 }
 
@@ -15,6 +18,9 @@ export const PortfolioCategoryCard: React.FC<PortfolioCategoryCardProps> = ({
   category,
   imageUrl,
   isUploading,
+  isBusy,
+  canRestore,
+  onRestore,
   onUpload,
 }) => {
   return (
@@ -56,10 +62,12 @@ export const PortfolioCategoryCard: React.FC<PortfolioCategoryCardProps> = ({
               <input
                 type="file"
                 accept="image/*"
+                disabled={isBusy}
                 className="absolute inset-0 opacity-0 cursor-pointer"
                 onChange={(e) => {
                   if (e.target.files?.[0]) {
                     onUpload(category.id, e.target.files[0]);
+                    e.target.value = '';
                   }
                 }}
               />
@@ -67,6 +75,13 @@ export const PortfolioCategoryCard: React.FC<PortfolioCategoryCardProps> = ({
           )}
         </div>
       </div>
+      {canRestore && (
+        <button type="button" disabled={isBusy}
+          onClick={() => onRestore(category.id)}
+          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+          Restaurar capa original
+        </button>
+      )}
     </div>
   );
 };
