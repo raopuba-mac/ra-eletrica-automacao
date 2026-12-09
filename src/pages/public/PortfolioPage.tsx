@@ -48,6 +48,23 @@ function publicMediaUrl(value: unknown, itemId: string, slot: string): string | 
   } catch { return null; }
 }
 
+// During migration, preview-only covers are separate from the live site's images.
+const previewCategoryCovers = import.meta.env.VITE_SUPABASE_PORTFOLIO_UPLOADS === 'true';
+
+function categoryCoverUrl(value: unknown, id: string): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  if (!isPrivateMedia(value)) return value;
+  try {
+    const parsed = new URL(value);
+    const parts = parsed.pathname.split('/');
+    if (!parsed.pathname.startsWith('/storage/v1/object/authenticated/portfolio/') ||
+        parts[parts.length - 3] !== 'categories' || parts[parts.length - 2] !== id) return null;
+    const filename = decodeURIComponent(parts[parts.length - 1] || '');
+    if (!/^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(filename)) return null;
+    return `/api/public/portfolio/categories/${id}/${encodeURIComponent(filename)}`;
+  } catch { return null; }
+}
+
 // Componente focado na experiência de visualização do projeto (Carousel Premium com Lightbox)
 function ProjectMediaViewer({ items }: { items: string[] }) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -319,7 +336,14 @@ export default function PortfolioPage() {
     const unsubCats = onSnapshot(doc(db, 'site_settings', 'categories'),
       (docSnap) => {
         if (docSnap.exists()) {
-          setCategoryPhotos(docSnap.data().images || {});
+          const data = docSnap.data();
+          const images = { ...(data.images || {}), ...(previewCategoryCovers ? data.previewImages || {} : {}) };
+          const resolved: Record<string, string> = {};
+          for (const service of STATIC_SERVICES) {
+            const url = categoryCoverUrl(images[service.id], service.id);
+            if (url) resolved[service.id] = url;
+          }
+          setCategoryPhotos(resolved);
         }
         setCategoriesLoaded(true);
       },
