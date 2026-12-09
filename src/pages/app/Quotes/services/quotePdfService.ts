@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
+import { isPrivateMedia, resolveOwnerMedia } from '../../../../services/storage/mediaAccess';
 import { Quote, Client, QuoteParsedDescription } from '../types/quote.types';
 
 export const sanitizeForPDF = (text: string): string => {
@@ -17,8 +18,11 @@ export const sanitizeForPDF = (text: string): string => {
 
 export const getBase64ImageFromUrl = async (imageUrl: string): Promise<string> => {
   try {
-    const res = await fetch(imageUrl);
+    const resolvedUrl = isPrivateMedia(imageUrl) ? await resolveOwnerMedia(imageUrl) : imageUrl;
+    const res = await fetch(resolvedUrl);
+    if (!res.ok) throw new Error('Não foi possível carregar a imagem.');
     const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('Anexo não é uma imagem.');
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(reader.result as string);
@@ -250,7 +254,7 @@ export const generateAndShareQuotePDF = async (
 
     endY += 15;
 
-    const quotePhotos = parsed.photos || (parsed.photo ? [parsed.photo] : []);
+    const quotePhotos = parsed.photos?.length ? parsed.photos : (parsed.photo ? [parsed.photo] : []);
     if (quotePhotos.length > 0) {
        if (endY > 180) {
            pdf.addPage();
@@ -278,6 +282,7 @@ export const generateAndShareQuotePDF = async (
 
            try {
                const base64Data = imgSrc.startsWith('http') ? await getBase64ImageFromUrl(imgSrc) : imgSrc;
+               if (!base64Data) throw new Error('Foto indisponível.');
                if (base64Data) {
                  const formatMatch = base64Data.match(/data:image\/([a-zA-Z0-9]+);/);
                  const format = formatMatch ? formatMatch[1].toUpperCase() : 'JPEG';
@@ -292,6 +297,7 @@ export const generateAndShareQuotePDF = async (
                }
            } catch(e) {
                console.error("Could not add image to PDF", e);
+               throw new Error("Não foi possível incluir todas as fotos no PDF. Tente novamente.");
            }
        }
 
@@ -327,7 +333,8 @@ export const generateAndShareQuotePDF = async (
 
   } catch(err) {
     console.error(err);
-    showToast("Erro ao gerar PDF", "error");
+    showToast(err instanceof Error ? err.message : "Erro ao gerar PDF", "error");
+    return;
   }
 
   if (client.phone) {
