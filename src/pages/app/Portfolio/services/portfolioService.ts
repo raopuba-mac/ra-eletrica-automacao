@@ -8,6 +8,8 @@ import {
   doc,
   updateDoc,
   setDoc,
+  getDocFromServer,
+  runTransaction,
   Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
@@ -48,7 +50,8 @@ export const portfolioService = {
       doc(db, 'site_settings', 'categories'),
       (docSnap) => {
         if (docSnap.exists()) {
-          onSuccess(docSnap.data().images || {});
+          const data = docSnap.data();
+          onSuccess({ ...(data.images || {}), ...(portfolioUploadsEnabled ? data.previewImages || {} : {}) });
         } else {
           onSuccess({});
         }
@@ -64,6 +67,36 @@ export const portfolioService = {
     categoryId: string,
     file: File
   ): Promise<string> {
+    if (!/^[1-8]$/.test(categoryId) || !file.type.startsWith('image/')) {
+      throw new Error('Selecione uma imagem para uma categoria válida.');
+    }
+    if (portfolioUploadsEnabled) {
+      const configRef = doc(db, 'site_settings', 'public_config');
+      const categoryRef = doc(db, 'site_settings', 'categories');
+      const config = await getDocFromServer(configRef);
+      if (config.data()?.ownerId !== userId) throw new Error('Somente o proprietário do site pode alterar as capas.');
+      const previous = await getDocFromServer(categoryRef);
+      if (previous.exists() && previous.data().userId !== userId) {
+        throw new Error('As capas atuais não estão vinculadas ao proprietário do site. Nenhuma imagem foi alterada.');
+      }
+      const blob = await prepareImageForUpload(file, 800, 600, 0.8);
+      const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const downloadUrl = await supabasePrivateStorage.upload(blob, {
+        bucket: 'portfolio',
+        path: [userId, 'categories', categoryId, crypto.randomUUID() + '.' + extension].join('/'),
+      });
+      // Preserve live images and all other category entries. The preview map
+      // is intentionally promoted only during a later, controlled release.
+      await runTransaction(db, async tx => {
+        const owner = await tx.get(configRef);
+        const current = await tx.get(categoryRef);
+        if (owner.data()?.ownerId !== userId || (current.exists() && current.data().userId !== userId)) {
+          throw new Error('A propriedade do site mudou. Nenhuma capa foi substituída.');
+        }
+        tx.set(categoryRef, { userId, previewImages: { [categoryId]: downloadUrl } }, { merge: true });
+      });
+      return downloadUrl;
+    }
     const folderPath = storageService.getCategoryCoverPath(userId, categoryId);
     const downloadUrl = await storageService.prepareAndUploadImage(
       file,
