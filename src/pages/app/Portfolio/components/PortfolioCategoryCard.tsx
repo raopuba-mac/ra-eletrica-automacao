@@ -2,6 +2,7 @@ import React from 'react';
 import { Label } from '../../../../components/ui/label';
 import { Image as ImageIcon } from 'lucide-react';
 import { CategoryInfo } from '../types/portfolio.types';
+import PrivateMedia from '../../../../components/PrivateMedia';
 
 interface PortfolioCategoryCardProps {
   category: CategoryInfo;
@@ -23,7 +24,7 @@ export const PortfolioCategoryCard: React.FC<PortfolioCategoryCardProps> = ({
       </Label>
       <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-50 border-2 border-dashed border-slate-200 group">
         {imageUrl ? (
-          <img
+          <PrivateMedia
             src={imageUrl}
             alt={category.name}
             className="w-full h-full object-cover"
