@@ -4,12 +4,16 @@ import { PortfolioCategoryCard } from './PortfolioCategoryCard';
 
 interface PortfolioCategoryFormProps {
   categoryPhotos: Record<string, string>;
+  previewCategoryIds: string[];
+  onRestoreCategoryPhoto: (id: string) => void;
   isUploadingCategory: string | null;
   onUploadCategoryPhoto: (id: string, file: File) => void;
 }
 
 export const PortfolioCategoryForm: React.FC<PortfolioCategoryFormProps> = ({
   categoryPhotos,
+  previewCategoryIds,
+  onRestoreCategoryPhoto,
   isUploadingCategory,
   onUploadCategoryPhoto,
 }) => {
@@ -29,6 +33,9 @@ export const PortfolioCategoryForm: React.FC<PortfolioCategoryFormProps> = ({
             category={category}
             imageUrl={categoryPhotos[category.id]}
             isUploading={isUploadingCategory === category.id}
+            isBusy={isUploadingCategory !== null}
+            canRestore={previewCategoryIds.includes(category.id)}
+            onRestore={onRestoreCategoryPhoto}
             onUpload={onUploadCategoryPhoto}
           />
         ))}
