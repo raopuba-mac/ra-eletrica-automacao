@@ -19,7 +19,7 @@ export const PortfolioCategoryForm: React.FC<PortfolioCategoryFormProps> = ({
         Personalizar Capas das Categorias
       </h3>
       <p className="text-sm text-slate-500 mb-8 max-w-2xl">
-        Aqui você pode subir fotos reais dos seus serviços para as 8 categorias principais do site. Essas fotos nunca serão bloqueadas por redes externas.
+        Aqui você pode subir fotos reais dos seus serviços para as 8 categorias principais do site. As capas enviadas durante os testes ficam separadas das imagens atuais do site oficial.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
