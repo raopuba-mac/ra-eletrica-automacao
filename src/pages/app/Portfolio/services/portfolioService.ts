@@ -5,6 +5,7 @@ import {
   onSnapshot,
   addDoc,
   deleteDoc,
+  deleteField,
   doc,
   updateDoc,
   setDoc,
@@ -44,16 +45,18 @@ export const portfolioService = {
   },
 
   subscribeToCategoryImages(
-    onSuccess: (images: Record<string, string>) => void
+    onSuccess: (images: Record<string, string>, previewIds: string[]) => void
   ): Unsubscribe {
     return onSnapshot(
       doc(db, 'site_settings', 'categories'),
       (docSnap) => {
         if (docSnap.exists()) {
           const data = docSnap.data();
-          onSuccess({ ...(data.images || {}), ...(portfolioUploadsEnabled ? data.previewImages || {} : {}) });
+          const previews = portfolioUploadsEnabled ? data.previewImages || {} : {};
+          const previewIds = Object.keys(previews).filter(id => /^[1-8]$/.test(id) && typeof previews[id] === 'string' && previews[id].length > 0);
+          onSuccess({ ...(data.images || {}), ...previews }, previewIds);
         } else {
-          onSuccess({});
+          onSuccess({}, []);
         }
       },
       (err) => {
@@ -122,6 +125,25 @@ export const portfolioService = {
     }
 
     return downloadUrl;
+  },
+
+  // Restore only the selected preview override. Do not touch images,
+  // delete any storage object, or modify another category.
+  async restoreCategoryPhoto(userId: string, categoryId: string): Promise<void> {
+    if (!portfolioUploadsEnabled || !/^[1-8]$/.test(categoryId)) {
+      throw new Error('Restauração indisponível neste ambiente.');
+    }
+    const configRef = doc(db, 'site_settings', 'public_config');
+    const categoryRef = doc(db, 'site_settings', 'categories');
+    await runTransaction(db, async tx => {
+      const owner = await tx.get(configRef);
+      const current = await tx.get(categoryRef);
+      if (!userId || owner.data()?.ownerId !== userId || (current.exists() && current.data().userId !== userId)) {
+        throw new Error('Somente o proprietário do site pode restaurar as capas.');
+      }
+      if (!current.exists() || !current.data().previewImages?.[categoryId]) return;
+      tx.update(categoryRef, { [`previewImages.${categoryId}`]: deleteField() });
+    });
   },
 
   async uploadProjectImage(
