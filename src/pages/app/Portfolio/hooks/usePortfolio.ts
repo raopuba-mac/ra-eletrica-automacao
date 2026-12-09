@@ -30,6 +30,7 @@ export function usePortfolio() {
   const [categoryPhotos, setCategoryPhotos] = useState<
     Record<string, string>
   >({});
+  const [previewCategoryIds, setPreviewCategoryIds] = useState<string[]>([]);
   const [isUploadingCategory, setIsUploadingCategory] = useState<
     string | null
   >(null);
@@ -59,6 +60,8 @@ export function usePortfolio() {
   useEffect(() => {
     if (!user) {
       setItems([]);
+      setCategoryPhotos({});
+      setPreviewCategoryIds([]);
       return;
     }
 
@@ -66,8 +69,9 @@ export function usePortfolio() {
       setItems(data);
     });
 
-    const unsubCats = portfolioService.subscribeToCategoryImages((cats) => {
+    const unsubCats = portfolioService.subscribeToCategoryImages((cats, previewIds) => {
       setCategoryPhotos(cats);
+      setPreviewCategoryIds(previewIds);
     });
 
     return () => {
@@ -77,6 +81,7 @@ export function usePortfolio() {
   }, [user]);
 
   const handleCategoryPhotoUpload = async (id: string, file: File) => {
+    if (!user?.uid || isUploadingCategory) return;
     setIsUploadingCategory(id);
     try {
       const userId = user?.uid || 'anonymous';
@@ -85,6 +90,20 @@ export function usePortfolio() {
     } catch (err: any) {
       console.error('Failed to save category image', err);
       showToast(err.message || 'Erro ao salvar foto da categoria.', 'error');
+    } finally {
+      setIsUploadingCategory(null);
+    }
+  };
+
+  const handleRestoreCategoryPhoto = async (id: string) => {
+    if (!user?.uid || isUploadingCategory || !previewCategoryIds.includes(id)) return;
+    if (!window.confirm('Restaurar a capa original desta categoria? A foto de teste não será apagada do armazenamento.')) return;
+    setIsUploadingCategory(id);
+    try {
+      await portfolioService.restoreCategoryPhoto(user.uid, id);
+      showToast('Capa original restaurada!');
+    } catch (err: any) {
+      showToast(err.message || 'Não foi possível restaurar a capa.', 'error');
     } finally {
       setIsUploadingCategory(null);
     }
@@ -261,12 +280,14 @@ export function usePortfolio() {
     activeTab,
     setActiveTab,
     categoryPhotos,
+    previewCategoryIds,
     isUploadingCategory,
     isDragging,
     isSaving,
     toast,
     setToast,
     handleCategoryPhotoUpload,
+    handleRestoreCategoryPhoto,
     handleDrag,
     handleDrop,
     handlePhotoUpload,
