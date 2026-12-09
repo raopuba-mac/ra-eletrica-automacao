@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { FileText, Zap, CheckCircle, XCircle, Download, Edit, Trash2 } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { Quote, Client, QuoteParsedDescription } from '../types/quote.types';
 
@@ -112,7 +113,7 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
             </div>
 
             {(() => {
-              const quotePhotos = parsed.photos || (parsed.photo ? [parsed.photo] : []);
+              const quotePhotos = parsed.photos?.length ? parsed.photos : (parsed.photo ? [parsed.photo] : []);
               if (quotePhotos.length === 0) return null;
               return (
                 <div className="space-y-2">
@@ -120,7 +121,7 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
                   <div className="grid grid-cols-2 gap-2">
                     {quotePhotos.map((pUrl, pIdx) => (
                       <div key={pIdx} className="rounded-2xl overflow-hidden border border-slate-800 shadow-sm aspect-video bg-[#0B0F19] relative group/pic">
-                        <img src={pUrl} alt={`Foto ${pIdx + 1}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        <PrivateMedia src={pUrl} alt={`Foto ${pIdx + 1}`} className="w-full h-full object-cover" />
                       </div>
                     ))}
                   </div>
