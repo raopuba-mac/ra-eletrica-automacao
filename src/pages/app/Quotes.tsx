@@ -239,7 +239,7 @@ export default function Quotes() {
     setForm({ clientId: quote.clientId, totalAmount: quote.totalAmount });
     setItems(parsed.items && parsed.items.length > 0 ? parsed.items : [{ id: '1', name: quote.description || '', quantity: 1, price: quote.totalAmount || 0 }]);
     setRemarks(parsed.remarks || '');
-    setPhotos(parsed.photos || (parsed.photo ? [parsed.photo] : []));
+    setPhotos(parsed.photos?.length ? parsed.photos : (parsed.photo ? [parsed.photo] : []));
     setDiscount(parsed.discount || 0);
     setIncludesMaterial(parsed.includesMaterial || false);
     setApplyCashDiscount(parsed.applyCashDiscount || false);
