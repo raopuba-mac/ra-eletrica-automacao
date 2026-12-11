@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, limit, doc, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
@@ -8,6 +8,7 @@ import { Camera, ArrowRight, ChevronLeft, ChevronRight, Maximize2, X } from 'luc
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import SEO from '../../components/SEO';
+import { isPrivateMedia, isVideoMedia } from '../../services/storage/mediaAccess';
 
 const STATIC_SERVICES = [
   { id: '1', name: 'CERCAS ELETRIFICADAS', image: 'https://images.unsplash.com/photo-1557597774-9d2739f85a76?auto=format&fit=crop&q=80&w=800' },
@@ -31,6 +32,37 @@ interface Portfolio {
   category: string;
   photoUrl: string | null;
   mediaUrls?: string[];
+}
+
+// Private references are never loaded directly by anonymous visitors.
+// The API rechecks project visibility and ownership before issuing a short-lived URL.
+function publicMediaUrl(value: unknown, itemId: string, slot: string): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  if (!isPrivateMedia(value)) return value;
+  try {
+    const parsed = new URL(value);
+    if (!parsed.pathname.startsWith('/storage/v1/object/authenticated/portfolio/')) return null;
+    const name = decodeURIComponent(parsed.pathname.split('/').pop() || '');
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(name)) return null;
+    return `/api/public/portfolio/${encodeURIComponent(itemId)}/media/${slot}/${encodeURIComponent(name)}`;
+  } catch { return null; }
+}
+
+// During migration, preview-only covers are separate from the live site's images.
+const previewCategoryCovers = import.meta.env.VITE_SUPABASE_PORTFOLIO_UPLOADS === 'true';
+
+function categoryCoverUrl(value: unknown, id: string): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  if (!isPrivateMedia(value)) return value;
+  try {
+    const parsed = new URL(value);
+    const parts = parsed.pathname.split('/');
+    if (!parsed.pathname.startsWith('/storage/v1/object/authenticated/portfolio/') ||
+        parts[parts.length - 3] !== 'categories' || parts[parts.length - 2] !== id) return null;
+    const filename = decodeURIComponent(parts[parts.length - 1] || '');
+    if (!/^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(filename)) return null;
+    return `/api/public/portfolio/categories/${id}/${encodeURIComponent(filename)}`;
+  } catch { return null; }
 }
 
 // Componente focado na experiência de visualização do projeto (Carousel Premium com Lightbox)
@@ -85,7 +117,7 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
               {currentIndex + 1} / {items.length}
             </span>
           </div>
-          {items[currentIndex]?.includes('youtube.com') || items[currentIndex]?.includes('youtu.be') ? (
+          {isVideoMedia(items[currentIndex] || '') || items[currentIndex]?.includes('youtube.com') || items[currentIndex]?.includes('youtu.be') ? (
             <span className="text-[10px] font-black text-primary uppercase tracking-widest bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Vídeo</span>
           ) : (
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-white/5 px-3 py-1 rounded-full border border-white/5">Foto</span>
@@ -134,7 +166,7 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
                   animate={{ scale: [1, 1.1, 1] }}
                   transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
                   className="absolute inset-0 opacity-30 blur-[120px] pointer-events-none scale-110"
-                  style={{ backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+                  style={{ backgroundImage: isVideoMedia(url) ? undefined : `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
                 />
 
                 {ytMatch ? (
@@ -146,6 +178,8 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
                       loading="lazy"
                     />
                   </div>
+                ) : isVideoMedia(url) ? (
+                  <video src={url} controls playsInline preload="metadata" className="relative z-10 max-w-full max-h-full w-full h-full object-contain" onMouseDown={e => e.stopPropagation()} />
                 ) : (
                   <div className="relative z-10 w-full h-full flex items-center justify-center p-4 sm:p-8 md:p-16">
                     <AnimatePresence mode="wait">
@@ -223,8 +257,8 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
                 onClick={() => scrollTo(index)}
                 className={`relative w-20 h-16 md:w-24 md:h-20 rounded-2xl overflow-hidden border-2 transition-all duration-500 ${currentIndex === index ? 'border-primary ring-8 ring-primary/10 shadow-[0_0_30px_rgba(59,130,246,0.3)]' : 'border-white/10 opacity-40 grayscale hover:grayscale-0 hover:opacity-100'}`}
               >
-                <img src={ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/0.jpg` : url} className="w-full h-full object-cover" alt="thumbnail" />
-                {ytMatch && (
+                {!isVideoMedia(url) && <img src={ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/0.jpg` : url} className="w-full h-full object-cover" alt="thumbnail" />}
+                {(ytMatch || isVideoMedia(url)) && (
                   <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
                     <div className="w-6 h-6 rounded-full bg-primary/80 flex items-center justify-center pl-0.5 shadow-lg backdrop-blur-sm">
                       <div className="w-0 h-0 border-t-[5px] border-t-transparent border-l-[8px] border-l-white border-b-[5px] border-b-transparent"></div>
@@ -302,7 +336,14 @@ export default function PortfolioPage() {
     const unsubCats = onSnapshot(doc(db, 'site_settings', 'categories'),
       (docSnap) => {
         if (docSnap.exists()) {
-          setCategoryPhotos(docSnap.data().images || {});
+          const data = docSnap.data();
+          const images = { ...(data.images || {}), ...(previewCategoryCovers ? data.previewImages || {} : {}) };
+          const resolved: Record<string, string> = {};
+          for (const service of STATIC_SERVICES) {
+            const url = categoryCoverUrl(images[service.id], service.id);
+            if (url) resolved[service.id] = url;
+          }
+          setCategoryPhotos(resolved);
         }
         setCategoriesLoaded(true);
       },
@@ -315,14 +356,25 @@ export default function PortfolioPage() {
     async function fetchData() {
       setLoading(true);
       try {
-        // Query for portfolio items - fetching and then filtering to avoid index requirements
-        const portSnap = await getDocs(query(collection(db, 'portfolio'), limit(30)));
+        // Query only explicitly public items belonging to the canonical site owner.
+        const config = await getDoc(doc(db, 'site_settings', 'public_config'));
+        const ownerId = config.data()?.ownerId;
+        if (typeof ownerId !== 'string' || !ownerId) {
+          setPortfolio([]);
+          return;
+        }
+        const portSnap = await getDocs(query(collection(db, 'portfolio'), where('userId', '==', ownerId), where('isPublic', '==', true), limit(30)));
         const p: Portfolio[] = [];
         portSnap.forEach(d => {
           const data = d.data();
-          // Show if isPublic is not explicitly false (handles legacy data)
-          if (data.isPublic !== false) {
-             p.push({ id: d.id, ...data } as Portfolio);
+          if (data.isPublic === true && data.userId === ownerId) {
+             p.push({
+               ...data, id: d.id,
+               photoUrl: publicMediaUrl(data.photoUrl, d.id, 'cover'),
+               mediaUrls: Array.isArray(data.mediaUrls)
+                 ? data.mediaUrls.slice(0, 50).map((url, i) => publicMediaUrl(url, d.id, String(i))).filter((url): url is string => url !== null)
+                 : [],
+             } as Portfolio);
           }
         });
 
@@ -520,7 +572,7 @@ export default function PortfolioPage() {
                         <button type="button" className="text-left w-full block bg-transparent p-0 border-none relative group transition-all duration-500 cursor-pointer outline-none">
                           <Card className="overflow-hidden bg-white border border-slate-200 rounded-[2.5rem] shadow-none group-hover:border-primary/20 group-hover:shadow-2xl group-hover:shadow-primary/10 transition-all duration-700 h-full flex flex-col">
                             <div className="aspect-[4/3] w-full bg-slate-100 relative overflow-hidden flex items-center justify-center">
-                              {p.photoUrl ? (
+                              {p.photoUrl && !isVideoMedia(p.photoUrl) ? (
                                 <img
                                   src={p.photoUrl}
                                   alt={p.title}
@@ -529,7 +581,7 @@ export default function PortfolioPage() {
                                     e.currentTarget.style.display = 'none';
                                   }}
                                 />
-                              ) : (p.mediaUrls && p.mediaUrls.length > 0) ? (
+                              ) : (p.mediaUrls && p.mediaUrls.length > 0 && !isVideoMedia(p.mediaUrls[0])) ? (
                                 <img
                                   src={p.mediaUrls[0]}
                                   alt={p.title}

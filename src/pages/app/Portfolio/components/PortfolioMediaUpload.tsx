@@ -1,6 +1,8 @@
 import React from 'react';
 import { Plus, Image as ImageIcon } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
+import PrivateMedia from '../../../../components/PrivateMedia';
+import { portfolioUploadsEnabled } from '../services/portfolioService';
 
 interface PortfolioMediaUploadProps {
   photo: string | null;
@@ -33,7 +35,7 @@ export const PortfolioMediaUpload: React.FC<PortfolioMediaUploadProps> = ({
     >
       {photo ? (
         <div className="relative w-full h-48">
-          <img
+          <PrivateMedia
             src={photo}
             alt="Preview"
             className="w-full h-full object-contain rounded-xl"
@@ -56,7 +58,7 @@ export const PortfolioMediaUpload: React.FC<PortfolioMediaUploadProps> = ({
             />
           </div>
           <p className="text-sm text-slate-600 font-black tracking-tight">
-            Solte suas fotos aqui
+            {portfolioUploadsEnabled ? 'Solte fotos e vídeos aqui' : 'Solte suas fotos aqui'}
           </p>
           <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">
             Ou clique para selecionar múltiplos arquivos
@@ -65,7 +67,7 @@ export const PortfolioMediaUpload: React.FC<PortfolioMediaUploadProps> = ({
       )}
       <input
         type="file"
-        accept="image/*"
+        accept={portfolioUploadsEnabled ? 'image/*,video/mp4,video/quicktime,video/webm' : 'image/*'}
         multiple
         onChange={onPhotoUpload}
         className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"

@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
 import { PortfolioItem } from '../types/portfolio.types';
+import PrivateMedia from '../../../../components/PrivateMedia';
+import { isPrivateMedia } from '../../../../services/storage/mediaAccess';
 
 interface PortfolioCardProps {
   item: PortfolioItem;
@@ -39,7 +41,11 @@ export const PortfolioCard: React.FC<PortfolioCardProps> = ({
       className="group bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden hover:border-[#EAB308] hover:shadow-md transition-all text-slate-900"
     >
       <div className="aspect-[4/3] w-full bg-slate-100 relative overflow-hidden">
-        {!imgError && item.photoUrl ? (
+        {item.photoUrl && isPrivateMedia(item.photoUrl) ? (
+          <PrivateMedia src={item.photoUrl} alt={item.title} className="w-full h-full object-cover" />
+        ) : !item.photoUrl && item.mediaUrls?.[0] && isPrivateMedia(item.mediaUrls[0]) ? (
+          <PrivateMedia src={item.mediaUrls[0]} alt={item.title} className="w-full h-full object-cover" />
+        ) : !imgError && item.photoUrl ? (
           <img
             src={item.photoUrl}
             alt={item.title}

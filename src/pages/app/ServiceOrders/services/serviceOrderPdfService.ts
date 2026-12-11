@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { isVideoMedia } from '../../../../services/storage/mediaAccess';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 import { ServiceOrder, Client } from '../types/serviceOrder.types';
@@ -150,7 +151,7 @@ export async function generateServiceOrderPDF(order: ServiceOrder, clients: Clie
              }
          }
 
-         if (p.startsWith('data:video')) {
+         if (isVideoMedia(p)) {
             docPdf.setFontSize(9);
             docPdf.setFont("helvetica", "italic");
             docPdf.setTextColor(100, 100, 100);

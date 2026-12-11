@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getServerDb } from '../services/adminFirebase.js';
+import { signOrderMedia } from '../services/orderMediaSigning.js';
 import { publicOsReadRateLimiter, publicOsSignRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
@@ -35,10 +36,15 @@ router.get('/public/os/:orderId', publicOsReadRateLimiter, async (req, res) => {
         companyPhone = user.data()?.whatsappInfo || user.data()?.phone || '';
       }
     }
+    const [photos, photosAfter] = await Promise.all([
+      signOrderMedia(x.photos, x.userId, 'before'),
+      signOrderMedia(x.photosAfter, x.userId, 'after'),
+    ]);
+    res.setHeader('Cache-Control', 'private, no-store');
     return res.json({
       id: snap.id, status: x.status, description: x.description || '',
       scheduledDate: x.scheduledDate || '', scheduledTime: x.scheduledTime || '',
-      finalPrice: x.finalPrice || '', photos: x.photos || [], photosAfter: x.photosAfter || [],
+      finalPrice: x.finalPrice || '', photos, photosAfter,
       clientSignatureName: x.clientSignatureName || null,
       signedAt: x.signedAt || null, clientName, companyName, companyPhone,
     });

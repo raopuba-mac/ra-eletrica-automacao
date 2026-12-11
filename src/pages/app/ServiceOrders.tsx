@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import { AlertTriangle, Zap } from 'lucide-react';
+import { AlertTriangle, Zap, Loader2 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useServiceOrders } from './ServiceOrders/hooks/useServiceOrders';
 import { generateServiceOrderPDF } from './ServiceOrders/services/serviceOrderPdfService';
 import { shareWhatsApp } from './ServiceOrders/utils/serviceOrderUtils';
+import { getDerivedStatus } from './Financial/utils/financialUtils';
 import { ServiceOrderCard } from './ServiceOrders/components/ServiceOrderCard';
 import { ServiceOrderForm } from './ServiceOrders/components/ServiceOrderForm';
 import { ServiceOrderPDF } from './ServiceOrders/components/ServiceOrderPDF';
@@ -36,6 +37,11 @@ export default function ServiceOrders() {
   const [isPdfSelectOpen, setIsPdfSelectOpen] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<ServiceOrder | null>(null);
+
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const [shareResult, setShareResult] = useState<{ whatsappUrl: string; documentUrl: string } | null>(null);
 
   // Financial Integration Modals State
   const [orderForReceivable, setOrderForReceivable] = useState<ServiceOrder | null>(null);
@@ -89,8 +95,27 @@ export default function ServiceOrders() {
     generateServiceOrderPDF(order, clients, user);
   };
 
-  const handleShareWhatsApp = (order: ServiceOrder, financialTx?: FinancialTransaction | null) => {
-    shareWhatsApp(order, clients, financialTx);
+  const handleShareWhatsApp = async (order: ServiceOrder, financialTx?: FinancialTransaction | null) => {
+    if (shareBusy) return;
+    const status = financialTx ? getDerivedStatus(financialTx) : null;
+    if (status === 'pending' || status === 'overdue') {
+      try { await shareWhatsApp(order, clients, financialTx); }
+      catch (error) { showToast(error instanceof Error ? error.message : 'Não foi possível abrir o WhatsApp.', 'error'); }
+      return;
+    }
+    setShareResult(null);
+    setShareError('');
+    setShareBusy(true);
+    setShareOpen(true);
+    try {
+      const result = await shareWhatsApp(order, clients, financialTx);
+      if (!result) throw new Error('Comprovante indisponível.');
+      setShareResult(result);
+    } catch (error) {
+      setShareError(error instanceof Error ? error.message : 'Não foi possível validar o comprovante.');
+    } finally {
+      setShareBusy(false);
+    }
   };
 
   // Financial handlers
@@ -215,6 +240,25 @@ export default function ServiceOrders() {
           <DialogFooter className="flex gap-3 sm:gap-0">
             <Button variant="outline" className="flex-1 font-bold" onClick={() => setIsConfirmDeleteOpen(false)}>Cancelar</Button>
             <Button variant="destructive" className="flex-1 font-bold" onClick={handleDelete}>Excluir OS</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={shareOpen} onOpenChange={(open) => { if (!shareBusy) setShareOpen(open); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Compartilhar comprovante da OS</DialogTitle>
+            <DialogDescription>O link precisa ser válido antes de ser enviado ao cliente.</DialogDescription>
+          </DialogHeader>
+          {shareBusy && <p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="w-4 h-4 animate-spin" /> Validando comprovante...</p>}
+          {shareError && <p role="alert" className="text-sm text-rose-700 bg-rose-50 rounded-xl p-3">{shareError}</p>}
+          {shareResult && <div className="space-y-3">
+            <p className="text-sm text-emerald-700">Comprovante validado. Escolha como abrir:</p>
+            <a href={shareResult.whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center bg-[#25D366] text-white font-bold rounded-xl">Abrir WhatsApp</a>
+            <a href={shareResult.documentUrl} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center border rounded-xl font-semibold text-sm">Visualizar comprovante</a>
+          </div>}
+          <DialogFooter>
+            <Button variant="outline" disabled={shareBusy} onClick={() => setShareOpen(false)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
