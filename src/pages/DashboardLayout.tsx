@@ -29,7 +29,7 @@ import { db } from '../lib/firebase';
 import { disableNetwork, enableNetwork, collection, query, where, onSnapshot } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'motion/react';
 
-const logoImg = '/logo.jpg?v=6';
+import { officialLogoUrl as logoImg } from '../lib/officialBrand';
 
 const playNotificationChime = () => {
   try {

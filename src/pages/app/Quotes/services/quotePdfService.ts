@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { loadOfficialPdfLogo } from '../../../../lib/officialBrand';
 import autoTable from 'jspdf-autotable';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
@@ -84,9 +85,9 @@ export const generateAndShareQuotePDF = async (
   }
 
   // Fetch and load logo
-  let logoBase64 = '';
+  let logo: Awaited<ReturnType<typeof loadOfficialPdfLogo>> | undefined;
   try {
-    logoBase64 = await getBase64ImageFromUrl('/logo.jpg?v=6');
+    logo = await loadOfficialPdfLogo();
   } catch (e) {
     console.error('Error loading logo', e);
   }
@@ -101,9 +102,12 @@ export const generateAndShareQuotePDF = async (
     pdf.setTextColor(15, 23, 42); // slate-900
     pdf.text("ORÇAMENTO PROFISSIONAL", 14, 22);
 
-    if (logoBase64) {
+    if (logo) {
       try {
-        pdf.addImage(logoBase64, 'JPEG', 166, 10, 30, 30);
+        const scale = Math.min(30 / logo.width, 30 / logo.height);
+        const width = logo.width * scale;
+        const height = logo.height * scale;
+        pdf.addImage(logo.data, 'JPEG', 166 + (30 - width) / 2, 10 + (30 - height) / 2, width, height);
       } catch (e) {
         console.error("Error drawing logo in PDF", e);
       }

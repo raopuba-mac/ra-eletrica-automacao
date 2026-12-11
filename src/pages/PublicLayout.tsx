@@ -6,7 +6,7 @@ import { db } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
 import { Button } from '../components/ui/button';
 
-const logoImg = '/logo.jpg?v=6';
+import { officialLogoUrl as logoImg } from '../lib/officialBrand';
 
 export default function PublicLayout() {
   const [companyName, setCompanyName] = useState('RA | Elétrica & Automação');
