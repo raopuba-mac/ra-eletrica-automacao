@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { addOfficialPdfLogo } from '../../../../lib/officialPdfBrand';
 import { isVideoMedia } from '../../../../services/storage/mediaAccess';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
@@ -32,14 +33,6 @@ export async function generateServiceOrderPDF(order: ServiceOrder, clients: Clie
     }
   }
 
-  // Fetch and load logo
-  let logoBase64 = '';
-  try {
-    logoBase64 = await getBase64ImageFromUrl('/logo.jpg?v=6');
-  } catch (e) {
-    console.error('Error loading logo', e);
-  }
-
   try {
     const docPdf = new jsPDF();
 
@@ -49,12 +42,11 @@ export async function generateServiceOrderPDF(order: ServiceOrder, clients: Clie
     docPdf.setTextColor(15, 23, 42); // slate-900
     docPdf.text("ORDEM DE SERVIÇO", 14, 22);
 
-    if (logoBase64) {
-      try {
-        docPdf.addImage(logoBase64, 'JPEG', 166, 10, 30, 30);
-      } catch (e) {
-        console.error("Error drawing logo in PDF", e);
-      }
+    try {
+      await addOfficialPdfLogo(docPdf);
+    } catch (error) {
+      console.error('Error drawing official RA logo in PDF', error);
+      alert('Não foi possível inserir a logomarca oficial da RA. O PDF será gerado sem a logo.');
     }
 
     docPdf.setFont("helvetica", "normal");
