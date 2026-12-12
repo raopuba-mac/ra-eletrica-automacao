@@ -1,5 +1,5 @@
 // Service Worker for RA Elétrica & Automação PWA and Offline Support
-const CACHE_NAME = 'ra-electrica-v11';
+const CACHE_NAME = 'ra-electrica-v12';
 const OFFLINE_URL = '/index.html';
 
 // Assets that are critical for offline boot
@@ -25,7 +25,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
+          if (cache.startsWith('ra-electrica-') && cache !== CACHE_NAME) {
             console.log('[Service Worker] Cleaning old cache:', cache);
             return caches.delete(cache);
           }
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
                         url.pathname.includes('hmr') ||
                         url.pathname.includes('vite');
 
-  if (isDevelopment) {
+  if (isDevelopment || url.origin !== self.location.origin) {
     return;
   }
 
@@ -161,13 +161,14 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
-  const targetUrl = event.notification.data?.url || '/app/agenda';
+  const requested = new URL(event.notification.data?.url || '/app/agenda', self.location.origin);
+  const targetUrl = requested.origin === self.location.origin && requested.pathname.startsWith('/app/') ? requested.href : self.location.origin + '/app/agenda';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       // If a window is already open, focus it and navigate
       for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
           client.focus();
           if ('navigate' in client) {
             return client.navigate(targetUrl);

@@ -7,6 +7,8 @@ interface AgendaPushWidgetProps {
   onRequestPermission: () => void;
   onTestPush: () => void;
   isIosNonPwa?: boolean;
+  pushRegistered: boolean;
+  pushBusy: boolean;
   pushStatusMessage?: {
     type: 'success' | 'info' | 'warning' | 'error';
     text: string;
@@ -18,6 +20,8 @@ export const AgendaPushWidget: React.FC<AgendaPushWidgetProps> = ({
   onRequestPermission,
   onTestPush,
   isIosNonPwa = false,
+  pushRegistered,
+  pushBusy,
   pushStatusMessage = null,
 }) => {
   return (
@@ -41,24 +45,25 @@ export const AgendaPushWidget: React.FC<AgendaPushWidgetProps> = ({
         </div>
 
         <p className="text-xs text-slate-300 leading-relaxed font-medium">
-          Ative avisos instantâneos com tecnologia de som e vibração para que você nunca perca vistorias elétricas importantes.
+          Ative notificações no dispositivo. O som e a vibração dependem das configurações do aparelho. Os lembretes automáticos também dependem do agendador do servidor.
         </p>
 
         <div className="pt-2 border-t border-white/10 space-y-3">
-          {notificationPermission === 'granted' ? (
+          {notificationPermission === 'granted' && pushRegistered ? (
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-xs text-emerald-400 font-extrabold bg-emerald-500/15 p-2.5 rounded-xl border border-emerald-500/20 shadow-sm shadow-emerald-500/10">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                <span>Alertas Ativos no Dispositivo</span>
+                <span>Dispositivo registrado no servidor</span>
               </div>
               <Button
                 type="button"
                 onClick={onTestPush}
+                disabled={pushBusy}
                 size="sm"
                 variant="outline"
                 className="w-full text-xs font-black border-white/15 text-white bg-white/5 hover:bg-white/15 hover:text-white rounded-xl uppercase tracking-wider italic cursor-pointer"
               >
-                Simular Alerta de Teste
+                {pushBusy ? 'Enviando...' : 'Testar Push real'}
               </Button>
             </div>
           ) : notificationPermission === 'denied' ? (
@@ -71,7 +76,7 @@ export const AgendaPushWidget: React.FC<AgendaPushWidgetProps> = ({
                 As notificações foram bloqueadas para este site. Para reativar, libere a permissão de notificações nas configurações do seu navegador/dispositivo e recarregue a página.
               </p>
             </div>
-          ) : notificationPermission === 'unsupported' ? (
+          ) : (notificationPermission === 'unsupported' || isIosNonPwa) ? (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-xs text-amber-300 font-extrabold bg-amber-500/15 p-2.5 rounded-xl border border-amber-500/25">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
@@ -88,10 +93,11 @@ export const AgendaPushWidget: React.FC<AgendaPushWidgetProps> = ({
               <Button
                 type="button"
                 onClick={onRequestPermission}
+                disabled={pushBusy}
                 size="sm"
                 className="w-full text-xs font-black bg-blue-600 hover:bg-blue-500 text-white rounded-xl uppercase tracking-wider italic py-4 cursor-pointer"
               >
-                Permitir Alertas Push
+                {pushBusy ? 'Conectando...' : notificationPermission === 'granted' ? 'Conectar / verificar dispositivo' : 'Permitir Alertas Push'}
               </Button>
               <p className="text-[10px] text-slate-400 text-center leading-normal">
                 *Clique acima e autorize as notificações em seu dispositivo para usufruir do recurso.

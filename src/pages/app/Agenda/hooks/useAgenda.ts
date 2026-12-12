@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../../../components/AuthProvider';
 import { handleFirestoreError, OperationType } from '../../../../lib/error';
 import { agendaService } from '../services/agendaService';
@@ -16,6 +16,13 @@ const INITIAL_FORM: AgendaEventFormData = {
 export function useAgenda() {
   const { user } = useAuth();
   const [events, setEvents] = useState<AgendaEvent[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const saveLock = useRef(false);
+  const pushLock = useRef(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushRegistered, setPushRegistered] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<EventToDelete | null>(null);
   const [form, setForm] = useState<AgendaEventFormData>(INITIAL_FORM);
@@ -51,92 +58,62 @@ export function useAgenda() {
     setNotificationPermission(Notification.permission);
   }, []);
 
-  // Auto-subscribe to push notifications only when permission is already granted
+  // Permission is not proof of successful server registration.
   useEffect(() => {
-    if (user && notificationPermission === 'granted') {
-      agendaService.subscribeToPushNotifications(user.uid).catch(() => {});
-    }
-  }, [user, notificationPermission]);
+    setPushRegistered(false);
+    setPushStatusMessage(null);
+  }, [user?.uid]);
 
-  // Subscribe to real-time Firestore agenda events
   useEffect(() => {
+    setEvents([]);
+    setLoadError(false);
     if (!user) return;
-    const unsub = agendaService.subscribeToAgenda(user.uid, (data) => {
-      setEvents(data);
-    });
-    return () => unsub();
-  }, [user]);
+    return agendaService.subscribeToAgenda(user.uid, setEvents, () => setLoadError(true));
+  }, [user?.uid]);
 
   const requestNotificationPermission = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNotificationPermission('unsupported');
-      setPushStatusMessage({
-        type: 'warning',
-        text: isIosNonPwa
-          ? 'No iPad/iPhone (Safari), adicione o app à Tela de Início (PWA) para ativar notificações push.'
-          : 'Este navegador não oferece suporte a notificações push.',
-      });
+    if (pushLock.current || !user) return;
+    if (isIosNonPwa || !('Notification' in window)) {
+      setPushStatusMessage({ type: 'warning', text: 'Para ativar no iPad/iPhone, abra o ERP pelo ícone adicionado à Tela de Início. Em outros dispositivos, use um navegador compatível.' });
       return;
     }
-
-    if (Notification.permission === 'denied') {
-      setNotificationPermission('denied');
-      setPushStatusMessage({
-        type: 'warning',
-        text: 'As notificações estão bloqueadas nas configurações do navegador. Libere a permissão nas configurações do site.',
-      });
-      return;
-    }
-
+    pushLock.current = true;
+    setPushBusy(true);
+    setPushRegistered(false);
     try {
-      const permission = await Notification.requestPermission();
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       setNotificationPermission(permission);
-
-      if (permission === 'granted') {
-        if (user) {
-          const subResult = await agendaService.subscribeToPushNotifications(user.uid);
-          setPushStatusMessage({
-            type: subResult.subscribed ? 'success' : 'warning',
-            text:
-              subResult.message ||
-              'Notificações ativadas com sucesso para sua agenda!',
-          });
-        }
-        await agendaService.showLocalNotification(
-          'RA Elétrica & Automação',
-          'Ótimo! Notificações ativadas para sua agenda de visitas técnicas.'
-        );
-      } else if (permission === 'denied') {
-        setPushStatusMessage({
-          type: 'warning',
-          text: 'Permissão negada. Para ativar, libere as notificações nas configurações do seu navegador.',
-        });
-      } else {
-        setPushStatusMessage({
-          type: 'info',
-          text: 'Solicitação fechada sem confirmação. Clique novamente quando desejar ativar.',
-        });
+      if (permission !== 'granted') {
+        setPushStatusMessage({ type: 'warning', text: 'Permissão não concedida. Confira as configurações de notificações do dispositivo.' });
+        return;
       }
-    } catch (error) {
-      console.error('Error requesting notifications permission:', error);
-      setPushStatusMessage({
-        type: 'error',
-        text: 'Não foi possível solicitar permissão de notificação neste ambiente.',
-      });
+      const result = await agendaService.subscribeToPushNotifications(user.uid);
+      setPushRegistered(result.subscribed);
+      setPushStatusMessage({ type: result.subscribed ? 'success' : 'warning', text: result.message || 'Registro não confirmado.' });
+    } catch {
+      setPushStatusMessage({ type: 'error', text: 'Não foi possível ativar o Push. Tente novamente.' });
+    } finally {
+      pushLock.current = false;
+      setPushBusy(false);
     }
   };
 
   const testPushNotification = async () => {
-    if (!user) return;
-    const res = await agendaService.testPushNotification(user.uid);
-    setPushStatusMessage({
-      type: res.success ? 'success' : 'warning',
-      text: res.message,
-    });
+    if (!user || !pushRegistered || pushLock.current) return;
+    pushLock.current = true;
+    setPushBusy(true);
+    try {
+      const res = await agendaService.testPushNotification(user.uid);
+      setPushStatusMessage({ type: res.success ? 'success' : 'warning', text: res.message });
+    } finally {
+      pushLock.current = false;
+      setPushBusy(false);
+    }
   };
 
   const resetForm = () => {
     setForm(INITIAL_FORM);
+    setFormError('');
     setEditingEventId(null);
   };
 
@@ -154,13 +131,17 @@ export function useAgenda() {
       recurrence: evt.recurrence || 'none',
       notifyTime: evt.notifyTime || 'none',
     });
+    setFormError('');
     setEditingEventId(evt.id);
     setIsDialogOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || saveLock.current) return;
+    saveLock.current = true;
+    setSaving(true);
+    setFormError('');
     try {
       if (editingEventId) {
         await agendaService.updateEvent(editingEventId, form);
@@ -170,7 +151,10 @@ export function useAgenda() {
       setIsDialogOpen(false);
       resetForm();
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'agenda');
+      setFormError(err instanceof Error ? err.message : 'Não foi possível salvar o compromisso. Tente novamente.');
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
     }
   };
 
@@ -196,6 +180,11 @@ export function useAgenda() {
     notificationPermission,
     isIosNonPwa,
     pushStatusMessage,
+    pushRegistered,
+    pushBusy,
+    saving,
+    formError,
+    loadError,
     requestNotificationPermission,
     testPushNotification,
     resetForm,

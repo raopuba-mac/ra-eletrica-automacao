@@ -35,7 +35,9 @@ router.post('/notifications/test-push', authenticateFirebaseUser, testLimiter, a
     // Jamais aceitar o userId fornecido pelo navegador como autorização.
     const title = typeof req.body?.title === 'string' ? req.body.title.slice(0, 120) : undefined;
     const body = typeof req.body?.body === 'string' ? req.body.body.slice(0, 300) : undefined;
-    const sentCount = await notificationService.sendTestPush(uid, title, body);
+    const endpoint = req.body?.endpoint;
+    if (typeof endpoint !== 'string' || endpoint.length > 2048 || !endpoint.startsWith('https://')) return res.status(400).json({ error: 'DEVICE_REQUIRED' });
+    const sentCount = await notificationService.sendTestPush(uid, title, body, endpoint);
     return res.json({ success: sentCount > 0, sentCount });
   } catch (err: any) {
     console.error('[Push Test]', err?.code || err?.message);

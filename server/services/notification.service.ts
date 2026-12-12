@@ -50,15 +50,15 @@ export class NotificationService {
     });
   }
 
-  async sendTestPush(userId: string, title?: string, body?: string): Promise<number> {
+  async sendTestPush(userId: string, title?: string, body?: string, endpoint?: string): Promise<number> {
     return this.sendPushToUser(userId, {
       title: title || 'Teste RA Elétrica & Automação',
       body: body || 'Teste de Web Push enviado pelo servidor.',
       data: { url: '/app/agenda' },
-    });
+    }, endpoint);
   }
 
-  async sendPushToUser(userId: string, payloadObj: PushPayload): Promise<number> {
+  async sendPushToUser(userId: string, payloadObj: PushPayload, endpoint?: string): Promise<number> {
     if (!vapidReady) throw new Error('VAPID_NOT_CONFIGURED');
     const snapshot = await getServerDb().collection('push_subscriptions')
       .where('userId', '==', userId).get();
@@ -76,10 +76,10 @@ export class NotificationService {
     for (const entry of snapshot.docs) {
       const item = entry.data();
       const sub = item.subscription;
-      if (item.expired || !sub?.endpoint || seenEndpoints.has(sub.endpoint)) continue;
+      if (item.expired || !sub?.endpoint || (endpoint && sub.endpoint !== endpoint) || seenEndpoints.has(sub.endpoint)) continue;
       seenEndpoints.add(sub.endpoint);
       try {
-        await webpush.sendNotification(sub, payload);
+        await webpush.sendNotification(sub, payload, { TTL: 300, timeout: 10000 });
         sent++;
       } catch (err: any) {
         console.warn('[Push] Falha no endpoint:', err?.statusCode || 'NETWORK_ERROR');

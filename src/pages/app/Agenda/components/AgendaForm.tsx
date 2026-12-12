@@ -10,16 +10,21 @@ interface AgendaFormProps {
   setForm: React.Dispatch<React.SetStateAction<AgendaEventFormData>>;
   onSubmit: (e: React.FormEvent) => void;
   isEditing?: boolean;
+  saving?: boolean;
+  error?: string;
 }
 
-export const AgendaForm: React.FC<AgendaFormProps> = ({ form, setForm, onSubmit, isEditing = false }) => {
+export const AgendaForm: React.FC<AgendaFormProps> = ({ form, setForm, onSubmit, isEditing = false, saving = false, error = '' }) => {
   return (
     <form onSubmit={onSubmit} className="space-y-4 pt-2">
+      {error && <p role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-800 text-sm">{error}</p>}
+      <fieldset disabled={saving} className="space-y-4 min-w-0">
       <div className="space-y-1.5">
         <Label className="text-xs font-black uppercase tracking-widest text-slate-500">
           Título do Evento *
         </Label>
         <Input
+          maxLength={200}
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           placeholder="Ex: Manutenção Elétrica ou Visita Técnica Intelbras"
@@ -129,6 +134,7 @@ export const AgendaForm: React.FC<AgendaFormProps> = ({ form, setForm, onSubmit,
           Descrição (Opcional)
         </Label>
         <Input
+          maxLength={2000}
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
           placeholder="Detalhes adicionais ou telefone do cliente..."
@@ -137,11 +143,13 @@ export const AgendaForm: React.FC<AgendaFormProps> = ({ form, setForm, onSubmit,
       </div>
       <Button
         type="submit"
+        disabled={saving}
         size="lg"
         className="w-full mt-2 font-black italic uppercase italic h-14 rounded-2xl shadow-xl shadow-blue-600/10 bg-primary hover:bg-primary/95 text-white transition-all transform hover:scale-[1.01]"
       >
-        {isEditing ? 'Salvar Alterações' : 'Confirmar Agendamento'}
+        {saving ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Confirmar Agendamento'}
       </Button>
+      </fieldset>
     </form>
   );
 };

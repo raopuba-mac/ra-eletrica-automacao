@@ -70,6 +70,8 @@ export function getNotifyTimeLabel(notifyTime: string): string {
   switch (notifyTime) {
     case 'at_event':
       return 'No Horário';
+    case '5_min':
+      return '5 Min Antes';
     case '15_min':
       return '15 Min Antes';
     case '1_hour':
