@@ -1,3 +1,4 @@
+import { todayFinancialIso, financialDayMs } from '../../src/lib/financialIntegrity.js';
 import { createHash } from 'node:crypto';
 import type { DocumentReference } from 'firebase-admin/firestore';
 import { getServerDb } from './adminFirebase.js';
@@ -119,10 +120,10 @@ export async function checkQuotes48h(uidFilter: string | null = null): Promise<n
 export async function checkFinancialOverdue(uidFilter: string | null = null): Promise<number> {
   const snapshot = await getServerDb().collection('financial_transactions').where('status', '==', 'pending').get();
   let count = 0;
-  const todayStart = new Date().setHours(0, 0, 0, 0);
+  const todayStart = financialDayMs(todayFinancialIso());
   for (const doc of snapshot.docs) {
     const x = doc.data();
-    if (!x.userId || (uidFilter && x.userId !== uidFilter) || !x.dueDate || Number(x.dueDate) >= todayStart) continue;
+    if (!x.userId || (uidFilter && x.userId !== uidFilter) || x.type !== 'income' || !Number.isFinite(Number(x.dueDate)) || !x.dueDate || Number(x.dueDate) >= todayStart) continue;
     if (await sendOnce(x.userId, 'financial_overdue', doc.id, 'Conta a receber vencida',
       `O lançamento "${x.description || 'Recebimento'}" está vencido.`, '/app/financial')) count++;
   }

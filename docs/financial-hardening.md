@@ -1,0 +1,5 @@
+# Financial hardening candidate — not deployed
+
+The active `firebase.json` still references `firestore.rules`. This candidate is a full copy of the rules with only financial transaction restrictions changed. Do not publish before emulator tests and validating historical backup restoration: direct creation of paid/canceled/linked transactions and writes to confirmed/canceled records will be denied. The atomic OS endpoint uses Admin SDK and does not rely on direct client creation. No live database records were migrated.
+
+The application already blocks editing/canceling confirmed payments, validates dates/amounts and uses transactions for payment confirmation/cancellation. A proper reversal workflow and authorized historical import are separate follow-up work. The candidate does not guarantee cent precision in security rules or enforce São Paulo calendar boundaries at the rule level; client and server validation must also be retained. Test owner/non-owner access, paid/pending/canceled transitions, duplicate requests, backup restore, and scheduler before adopting it.
