@@ -130,6 +130,14 @@ export async function checkFinancialOverdue(uidFilter: string | null = null): Pr
   return count;
 }
 
+export async function runPreviewAgendaReminders(): Promise<number> {
+  if (process.env.VERCEL_ENV !== 'preview') throw new Error('PREVIEW_ONLY');
+  const uid = scopedUid();
+  if (!uid) throw new Error('PREVIEW_PUSH_TEST_UID_MISSING');
+  if (!await ensureAuthenticated()) throw new Error('FIREBASE_ADMIN_UNAVAILABLE');
+  return checkAgendaReminders(uid);
+}
+
 export async function runAllAutomations(): Promise<AutomationSummary> {
   const uid = scopedUid(); // Preview sem UID autorizado NUNCA dispara alertas.
   if (!await ensureAuthenticated()) throw new Error('FIREBASE_ADMIN_UNAVAILABLE');
