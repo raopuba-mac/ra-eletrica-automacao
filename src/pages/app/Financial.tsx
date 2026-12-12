@@ -14,6 +14,7 @@ import { FinancialToast } from './Financial/components/FinancialToast';
 export default function Financial() {
   const {
     loading,
+    loadError,
     filteredTransactions,
     clients,
     summary,
@@ -37,6 +38,8 @@ export default function Financial() {
     handleConfirmPay,
     handleCancelTransaction,
   } = useFinancial();
+
+  if (loadError) return <div role="alert" className="p-6 rounded-2xl bg-white text-slate-900 border border-rose-300">Não foi possível consultar o financeiro. Os totais não estão disponíveis. <Button onClick={() => window.location.reload()}>Tentar novamente</Button></div>;
 
   return (
     <div className="space-y-6 pb-12">

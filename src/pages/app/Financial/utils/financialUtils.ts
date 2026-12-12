@@ -1,4 +1,6 @@
-import {
+import { financialDayMs, todayFinancialIso, parseFinancialAmount } from '../../../../lib/financialIntegrity';
+export { todayFinancialIso, parseFinancialAmount };
+import type {
   FinancialTransaction,
   DerivedStatus,
   FinancialSummary,
@@ -8,9 +10,7 @@ import {
  * Returns start of today in local time as timestamp in ms.
  */
 export function getStartOfTodayMs(): number {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+  return financialDayMs(todayFinancialIso());
 }
 
 /**
@@ -56,9 +56,7 @@ export function formatDateMs(ms: number | null | undefined): string {
  * Converts a YYYY-MM-DD string from HTML date input to start-of-day UTC timestamp ms.
  */
 export function isoToTimestamp(isoDateStr: string): number {
-  if (!isoDateStr) return Date.now();
-  const [year, month, day] = isoDateStr.split('-').map(Number);
-  return Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+  return financialDayMs(isoDateStr);
 }
 
 /**
@@ -66,8 +64,7 @@ export function isoToTimestamp(isoDateStr: string): number {
  */
 export function timestampToIso(ms: number): string {
   if (!ms) {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
+    return todayFinancialIso();
   }
   const d = new Date(ms);
   const year = d.getUTCFullYear();
@@ -82,8 +79,7 @@ export function timestampToIso(ms: number): string {
 export function calculateFinancialSummary(
   transactions: FinancialTransaction[]
 ): FinancialSummary {
-  const todayStart = getStartOfTodayMs();
-  const now = new Date();
+  const now = new Date(getStartOfTodayMs());
   const currentMonth = now.getUTCMonth();
   const currentYear = now.getUTCFullYear();
 
@@ -92,27 +88,28 @@ export function calculateFinancialSummary(
   let overdue = 0;
 
   for (const t of transactions) {
-    if (t.type !== 'income') continue;
+    if (t.type !== 'income' || !Number.isFinite(t.amount) || t.amount <= 0) continue;
+    const cents = Math.round(t.amount * 100);
 
     const derived = getDerivedStatus(t);
 
     if (derived === 'pending') {
-      toReceive += t.amount || 0;
+      toReceive += cents;
     } else if (derived === 'overdue') {
-      overdue += t.amount || 0;
+      overdue += cents;
     } else if (derived === 'paid' && t.paymentDate) {
       const pDate = new Date(t.paymentDate);
       if (pDate.getUTCMonth() === currentMonth && pDate.getUTCFullYear() === currentYear) {
-        receivedMonth += t.amount || 0;
+        receivedMonth += cents;
       }
     }
   }
 
   return {
-    toReceive,
-    receivedMonth,
-    overdue,
-    totalExpected: toReceive + overdue,
+    toReceive: toReceive / 100,
+    receivedMonth: receivedMonth / 100,
+    overdue: overdue / 100,
+    totalExpected: (toReceive + overdue) / 100,
   };
 }
 

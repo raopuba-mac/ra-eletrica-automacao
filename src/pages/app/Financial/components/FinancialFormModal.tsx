@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,8 @@ import {
 import {
   FINANCIAL_CATEGORIES,
   timestampToIso,
+  todayFinancialIso,
+  parseFinancialAmount,
 } from '../utils/financialUtils';
 
 interface FinancialFormModalProps {
@@ -37,12 +39,13 @@ export const FinancialFormModal: React.FC<FinancialFormModalProps> = ({
     description: '',
     category: FINANCIAL_CATEGORIES[0],
     amount: '',
-    dueDate: timestampToIso(Date.now()),
+    dueDate: todayFinancialIso(),
     paymentMethod: '',
     notes: '',
   });
 
   const [loading, setLoading] = useState(false);
+  const submitLock = useRef(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -64,7 +67,7 @@ export const FinancialFormModal: React.FC<FinancialFormModalProps> = ({
         description: '',
         category: FINANCIAL_CATEGORIES[0],
         amount: '',
-        dueDate: timestampToIso(Date.now()),
+        dueDate: todayFinancialIso(),
         paymentMethod: '',
         notes: '',
       });
@@ -87,6 +90,7 @@ export const FinancialFormModal: React.FC<FinancialFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLock.current) return;
     setErrorMsg('');
 
     if (!formData.description.trim()) {
@@ -94,7 +98,7 @@ export const FinancialFormModal: React.FC<FinancialFormModalProps> = ({
       return;
     }
 
-    const numAmount = parseFloat(formData.amount.replace(',', '.'));
+    const numAmount = parseFinancialAmount(formData.amount);
     if (isNaN(numAmount) || numAmount <= 0) {
       setErrorMsg('Informe um valor válido maior que zero.');
       return;
@@ -105,6 +109,7 @@ export const FinancialFormModal: React.FC<FinancialFormModalProps> = ({
       return;
     }
 
+    submitLock.current = true;
     try {
       setLoading(true);
       await onSubmit(formData);
@@ -113,6 +118,7 @@ export const FinancialFormModal: React.FC<FinancialFormModalProps> = ({
       console.error('Error submitting transaction:', err);
       setErrorMsg(err.message || 'Erro ao salvar lançamento financeiro.');
     } finally {
+      submitLock.current = false;
       setLoading(false);
     }
   };

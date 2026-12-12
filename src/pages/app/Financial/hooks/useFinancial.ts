@@ -13,6 +13,8 @@ import {
   calculateFinancialSummary,
   getDerivedStatus,
   isoToTimestamp,
+  parseFinancialAmount,
+  todayFinancialIso,
 } from '../utils/financialUtils';
 import { ToastState } from '../../Clients/types/client.types';
 
@@ -22,6 +24,12 @@ export function useFinancial() {
   const [transactions, setTransactions] = useState<FinancialTransaction[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [calendarDay, setCalendarDay] = useState(todayFinancialIso);
+  useEffect(() => {
+    const timer = window.setInterval(() => setCalendarDay(todayFinancialIso()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FinancialFilterStatus>('all');
@@ -44,18 +52,22 @@ export function useFinancial() {
 
   // Subscribe to financial transactions & clients
   useEffect(() => {
-    if (!user) return;
-
+    setTransactions([]);
+    setClients([]);
+    setLoadError(false);
+    if (!user) { setLoading(false); return; }
     setLoading(true);
 
     const unsubTransactions = financialService.subscribeToTransactions(
       user.uid,
       (data) => {
         setTransactions(data);
+        setLoadError(false);
         setLoading(false);
       },
       (err) => {
         console.error('Error in financial transactions listener:', err);
+        setLoadError(true);
         setLoading(false);
       }
     );
@@ -73,7 +85,7 @@ export function useFinancial() {
   // Compute Summary Metrics
   const summary = useMemo(() => {
     return calculateFinancialSummary(transactions);
-  }, [transactions]);
+  }, [transactions, calendarDay]);
 
   // Status Counts for filter tabs
   const counts = useMemo(() => {
@@ -93,7 +105,7 @@ export function useFinancial() {
     }
 
     return { all, pending, paid, overdue, canceled };
-  }, [transactions]);
+  }, [transactions, calendarDay]);
 
   // Filtered transactions list
   const filteredTransactions = useMemo(() => {
@@ -116,7 +128,7 @@ export function useFinancial() {
 
       return true;
     });
-  }, [transactions, statusFilter, searchTerm]);
+  }, [transactions, statusFilter, searchTerm, calendarDay]);
 
   // Open modal to create new transaction
   const handleOpenCreateModal = () => {
@@ -140,7 +152,7 @@ export function useFinancial() {
   const handleFormSubmit = async (formData: FinancialFormData) => {
     if (!user) return;
 
-    const numAmount = parseFloat(formData.amount.replace(',', '.'));
+    const numAmount = parseFinancialAmount(formData.amount);
     const dueTimestamp = isoToTimestamp(formData.dueDate);
 
     if (editingTransaction) {
@@ -209,6 +221,7 @@ export function useFinancial() {
   return {
     user,
     loading,
+    loadError,
     transactions,
     filteredTransactions,
     clients,

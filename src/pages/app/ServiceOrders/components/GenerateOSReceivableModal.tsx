@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import { Button } from '../../../../components/ui/button';
 import { DollarSign, AlertCircle, FileText, Calendar, User } from 'lucide-react';
 import { ServiceOrder, Client } from '../types/serviceOrder.types';
 import { FinancialTransaction, PaymentMethod } from '../../Financial/types/financial.types';
-import { FINANCIAL_CATEGORIES, timestampToIso } from '../../Financial/utils/financialUtils';
+import { FINANCIAL_CATEGORIES, todayFinancialIso, parseFinancialAmount } from '../../Financial/utils/financialUtils';
 
 export interface GenerateOSReceivableFormData {
   description: string;
@@ -41,12 +41,13 @@ export const GenerateOSReceivableModal: React.FC<GenerateOSReceivableModalProps>
     description: '',
     category: FINANCIAL_CATEGORIES[0],
     amount: '',
-    dueDate: timestampToIso(Date.now()),
+    dueDate: todayFinancialIso(),
     paymentMethod: '',
     notes: '',
   });
 
   const [loading, setLoading] = useState(false);
+  const submitLock = useRef(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export const GenerateOSReceivableModal: React.FC<GenerateOSReceivableModalProps>
         description: `OS #${orderProto} - ${order.description.slice(0, 80)}`,
         category: FINANCIAL_CATEGORIES[0],
         amount: order.finalPrice ? String(order.finalPrice) : '',
-        dueDate: order.scheduledDate || timestampToIso(Date.now()),
+        dueDate: order.scheduledDate || todayFinancialIso(),
         paymentMethod: '',
         notes: `Gerado a partir da Ordem de Serviço #${orderProto}${clientName ? ` (${clientName})` : ''}`,
       });
@@ -73,6 +74,7 @@ export const GenerateOSReceivableModal: React.FC<GenerateOSReceivableModalProps>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLock.current) return;
     setErrorMsg('');
 
     if (existingTransaction && existingTransaction.status !== 'canceled') {
@@ -85,7 +87,7 @@ export const GenerateOSReceivableModal: React.FC<GenerateOSReceivableModalProps>
       return;
     }
 
-    const numAmount = parseFloat(formData.amount.replace(',', '.'));
+    const numAmount = parseFinancialAmount(formData.amount);
     if (isNaN(numAmount) || numAmount <= 0) {
       setErrorMsg('Informe um valor válido maior que zero.');
       return;
@@ -96,6 +98,7 @@ export const GenerateOSReceivableModal: React.FC<GenerateOSReceivableModalProps>
       return;
     }
 
+    submitLock.current = true;
     try {
       setLoading(true);
       await onSubmit(formData);
@@ -104,6 +107,7 @@ export const GenerateOSReceivableModal: React.FC<GenerateOSReceivableModalProps>
       console.error('Error generating receivable from OS:', err);
       setErrorMsg(err.message || 'Erro ao gerar conta a receber.');
     } finally {
+      submitLock.current = false;
       setLoading(false);
     }
   };

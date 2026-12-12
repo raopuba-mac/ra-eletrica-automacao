@@ -6,7 +6,7 @@ import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import { ServiceOrder, Client, ServiceOrderFormData } from '../types/serviceOrder.types';
 import { FinancialTransaction, PaymentFormData } from '../../Financial/types/financial.types';
 import { financialService } from '../../Financial/services/financialService';
-import { isoToTimestamp } from '../../Financial/utils/financialUtils';
+import { isoToTimestamp, parseFinancialAmount } from '../../Financial/utils/financialUtils';
 import { GenerateOSReceivableFormData } from '../components/GenerateOSReceivableModal';
 import { createSecureShareToken } from '../../../../lib/secureToken';
 
@@ -133,7 +133,7 @@ export function useServiceOrders() {
 
     const clientObj = clients.find((c) => c.id === order.clientId);
     const clientName = clientObj ? clientObj.name : null;
-    const amountNum = parseFloat(formData.amount.replace(',', '.'));
+    const amountNum = parseFinancialAmount(formData.amount);
     const dueDateMs = isoToTimestamp(formData.dueDate);
 
     await financialService.createTransaction(user.uid, {

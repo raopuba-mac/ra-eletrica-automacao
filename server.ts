@@ -10,6 +10,7 @@ import publicOsRouter from './server/routes/publicOs.js';
 import publicPortfolioRouter from './server/routes/publicPortfolio.js';
 import publicLeadsRouter from './server/routes/publicLeads.js';
 import storageSessionRouter from './server/routes/storageSession.js';
+import financialRouter from './server/routes/financial.js';
 import { startScheduler } from './server/services/scheduler.service.js';
 import { errorHandler } from './server/middleware/errorHandler.js';
 
@@ -78,6 +79,7 @@ app.use('/api', publicLeadsRouter);
 app.use('/api', publicOsRouter);
 app.use('/api', publicPortfolioRouter);
 app.use('/api', storageSessionRouter);
+app.use('/api', financialRouter);
 
 // Global Error Handler for API routes
 app.use(errorHandler);

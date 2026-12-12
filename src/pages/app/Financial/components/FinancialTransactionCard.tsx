@@ -218,8 +218,9 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
             </button>
           )}
 
+          {transaction.status === 'paid' && <span className="text-xs text-slate-500" title="Pagamentos confirmados não podem ser editados ou cancelados diretamente.">Registro protegido</span>}
           {/* Edit */}
-          {transaction.status !== 'canceled' && (
+          {transaction.status === 'pending' && (
             <button
               onClick={() => onEdit(transaction)}
               className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 text-xs font-bold transition-all flex items-center gap-1"
@@ -231,7 +232,7 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
           )}
 
           {/* Cancel */}
-          {transaction.status !== 'canceled' && (
+          {transaction.status === 'pending' && (
             <button
               onClick={() => onCancel(transaction)}
               className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-bold transition-all flex items-center gap-1"
