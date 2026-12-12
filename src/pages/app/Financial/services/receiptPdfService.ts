@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import { doc, getDocFromServer } from 'firebase/firestore';
 import { auth, db } from '../../../../lib/firebase';
-import { addOfficialPdfLogo } from '../../../../lib/officialPdfBrand';
+import { addOfficialPdfLogo, drawOfficialPdfHeaderLine, drawOfficialPdfFooter } from '../../../../lib/officialPdfBrand';
 import { formatCurrency, formatDateMs } from '../utils/financialUtils';
 
 const methods: Record<string, string> = {
@@ -33,6 +33,7 @@ export async function generateFinancialReceipt(transactionId: string): Promise<v
   const company = String(info.companyName || 'RA | Elétrica & Automação');
   const contact = String(info.whatsappInfo || info.phone || '');
   const receiptId = 'REC-' + snap.id;
+  const displayId = 'REC-' + snap.id.slice(0, 12);
   const pdf = new jsPDF();
   pdf.setProperties({ title: 'Recibo de pagamento ' + receiptId, author: company });
   await addOfficialPdfLogo(pdf);
@@ -42,12 +43,12 @@ export async function generateFinancialReceipt(transactionId: string): Promise<v
   pdf.text('RECIBO DE PAGAMENTO', 14, 23);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
-  pdf.text(receiptId, 14, 31);
-  pdf.setDrawColor(220, 228, 238);
-  pdf.line(14, 43, 196, 43);
+  pdf.text(displayId, 14, 31);
+  drawOfficialPdfHeaderLine(pdf);
 
   let y = 53;
   function field(label: string, value: string) {
+    if (y > 245) { pdf.addPage(); y = 20; }
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(9);
     pdf.setTextColor(71, 85, 105);
@@ -69,7 +70,8 @@ export async function generateFinancialReceipt(transactionId: string): Promise<v
   field('REFERENTE A', description);
   field('DATA DO PAGAMENTO', formatDateMs(paymentDate));
   field('FORMA DE PAGAMENTO', methods[t.paymentMethod]);
-  field('ORIGEM DO LANÇAMENTO', (origins[t.origin] || 'Receita') + (t.originId ? ' - ' + String(t.originId) : ''));
+  const originProtocol = t.originId ? String(t.originId).slice(0, 8).toUpperCase() : '';
+  field('ORIGEM DO LANÇAMENTO', (origins[t.origin] || 'Receita') + (originProtocol ? ' - Protocolo: ' + originProtocol : ''));
   if (y > 205) { pdf.addPage(); y = 20; }
   pdf.setFillColor(240, 246, 255);
   pdf.roundedRect(14, y, 182, 24, 3, 3, 'F');
@@ -89,12 +91,8 @@ export async function generateFinancialReceipt(transactionId: string): Promise<v
   y += declaration.length * 5 + 10;
   if (y > 238) { pdf.addPage(); y = 20; }
   field('EMITENTE', company);
-  if (contact) field('CONTATO', contact);
-  if (y > 258) { pdf.addPage(); y = 20; }
-  pdf.setFontSize(8);
-  pdf.setTextColor(100, 116, 139);
-  pdf.text('Documento não fiscal. Emitido eletronicamente pelo RA ERP 5.0.', 14, y);
-  pdf.text('Emissão: ' + new Date().toLocaleDateString('pt-BR'), 14, y + 5);
+  drawOfficialPdfFooter(pdf, company, contact, auth.currentUser?.email || '',
+    'Documento não fiscal. Emissão: ' + new Date().toLocaleDateString('pt-BR') + ' | RA ERP 5.0');
   // Re-check server status and receipt fields after asynchronous asset loading.
   const current = await getDocFromServer(doc(db, 'financial_transactions', transactionId));
   if (auth.currentUser?.uid !== uid || !current.exists() || current.data().userId !== uid ||

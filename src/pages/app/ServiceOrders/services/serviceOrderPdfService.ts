@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { addOfficialPdfLogo } from '../../../../lib/officialPdfBrand';
+import { addOfficialPdfLogo, drawOfficialPdfHeaderLine, drawOfficialPdfFooter } from '../../../../lib/officialPdfBrand';
 import { isVideoMedia } from '../../../../services/storage/mediaAccess';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
@@ -59,6 +59,8 @@ export async function generateServiceOrderPDF(order: ServiceOrder, clients: Clie
         : new Date(order.createdAt || Date.now()).toLocaleDateString('pt-BR');
     docPdf.text(`Data: ${formattedDate}`, 14, 35);
 
+    drawOfficialPdfHeaderLine(docPdf);
+
     // Client Info
     docPdf.setFont("helvetica", "bold");
     docPdf.setFontSize(12);
@@ -117,7 +119,7 @@ export async function generateServiceOrderPDF(order: ServiceOrder, clients: Clie
       if (!photos || photos.length === 0) return startY;
 
       // Ensure we don't go out of page
-      if (startY > 230) {
+      if (startY + 50 > 270) {
           docPdf.addPage();
           startY = 20;
       }
@@ -169,26 +171,7 @@ export async function generateServiceOrderPDF(order: ServiceOrder, clients: Clie
     endY = await drawPhotos(order.photos, "EVIDÊNCIAS (ANTES)", endY);
     endY = await drawPhotos(order.photosAfter, "EVIDÊNCIAS (DEPOIS)", endY);
 
-    // Draw footer divider line
-    docPdf.setDrawColor(226, 232, 240); // border-slate-200
-    docPdf.setLineWidth(0.5);
-    docPdf.line(14, 275, 196, 275);
-
-    // Footer texts
-    docPdf.setFontSize(8);
-    docPdf.setFont("helvetica", "bold");
-    docPdf.setTextColor(15, 23, 42); // slate-900 / dark color
-    docPdf.text(companyNameFooter, 14, 282);
-
-    docPdf.setFont("helvetica", "normal");
-    docPdf.setTextColor(71, 85, 105); // slate-600
-    docPdf.text(contactFooter, 105, 282, { align: "center" });
-    docPdf.text(emailFooter, 196, 282, { align: "right" });
-
-    docPdf.setFontSize(7);
-    docPdf.setFont("helvetica", "italic");
-    docPdf.setTextColor(148, 163, 184); // slate-400
-    docPdf.text(`Documento gerado eletronicamente em ${new Date().toLocaleDateString('pt-BR')}.`, 14, 288);
+    drawOfficialPdfFooter(docPdf, companyNameFooter, contactFooter, emailFooter, `Documento gerado eletronicamente em ${new Date().toLocaleDateString('pt-BR')}.`);
 
     docPdf.save(`OS_${client.name.replace(/\s+/g, '_')}_${order.id.slice(0, 5).toUpperCase()}.pdf`);
   } catch(err) {

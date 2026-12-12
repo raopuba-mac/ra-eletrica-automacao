@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { addOfficialPdfLogo } from '../../../../lib/officialPdfBrand';
+import { addOfficialPdfLogo, drawOfficialPdfHeaderLine, drawOfficialPdfFooter } from '../../../../lib/officialPdfBrand';
 import autoTable from 'jspdf-autotable';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
@@ -110,6 +110,8 @@ export const generateAndShareQuotePDF = async (
     pdf.setTextColor(100, 100, 100); // gray
     pdf.text(`Protocolo: ${quote.id.slice(0, 8).toUpperCase()}`, 14, 30);
     pdf.text(`Data: ${new Date(quote.updatedAt || quote.createdAt || Date.now()).toLocaleDateString('pt-BR')}`, 14, 35);
+
+    drawOfficialPdfHeaderLine(pdf);
 
     // Client Info
     pdf.setFont("helvetica", "bold");
@@ -298,26 +300,7 @@ export const generateAndShareQuotePDF = async (
        }
     }
 
-    // Draw footer divider line
-    pdf.setDrawColor(226, 232, 240); // border-slate-200
-    pdf.setLineWidth(0.5);
-    pdf.line(14, 275, 196, 275);
-
-    // Footer texts
-    pdf.setFontSize(8);
-    pdf.setFont("helvetica", "bold");
-    pdf.setTextColor(15, 23, 42); // slate-900 / dark color
-    pdf.text(companyNameFooter, 14, 282);
-
-    pdf.setFont("helvetica", "normal");
-    pdf.setTextColor(71, 85, 105); // slate-600
-    pdf.text(contactFooter, 105, 282, { align: "center" });
-    pdf.text(emailFooter, 196, 282, { align: "right" });
-
-    pdf.setFontSize(7);
-    pdf.setFont("helvetica", "italic");
-    pdf.setTextColor(148, 163, 184); // slate-400
-    pdf.text("Documento gerado eletronicamente. Aguardando aprovação.", 14, 288);
+    drawOfficialPdfFooter(pdf, companyNameFooter, contactFooter, emailFooter, "Documento gerado eletronicamente. Aguardando aprovação.");
 
     // Save PDF
     pdf.save(`Orçamento_${client.name.replace(/\s+/g, '_')}_${quote.id.slice(0, 5).toUpperCase()}.pdf`);
