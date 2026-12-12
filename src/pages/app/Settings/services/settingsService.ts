@@ -10,7 +10,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { db } from '../../../../lib/firebase';
+import { auth, db } from '../../../../lib/firebase';
 import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import {
   SettingsFormData,
@@ -126,7 +126,8 @@ export const settingsService = {
     }
   },
 
-  async exportBackup(userId: string): Promise<void> {
+  async exportBackup(userId: string): Promise<File> {
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão inválida.');
     const userRef = doc(db, 'users', userId);
     const userSnap = await getDoc(userRef);
     const profile = userSnap.exists() ? userSnap.data() : null;
@@ -136,8 +137,8 @@ export const settingsService = {
         query(collection(db, colName), where('userId', '==', userId))
       );
       return snap.docs.map((d) => ({
-        _id: d.id,
         ...d.data(),
+        _id: d.id,
       }));
     };
 
@@ -152,8 +153,8 @@ export const settingsService = {
 
     const siteSettingsSnap = await getDocs(collection(db, 'site_settings'));
     const site_settings = siteSettingsSnap.docs.map((d) => ({
-      _id: d.id,
       ...d.data(),
+      _id: d.id,
     }));
 
     const backupObj = {
@@ -186,15 +187,11 @@ export const settingsService = {
       },
     };
 
-    const dataStr =
-      'data:text/json;charset=utf-8,' +
-      encodeURIComponent(JSON.stringify(backupObj, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', formatBackupFileName());
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada. Gere o backup novamente.');
+    return new File([JSON.stringify(backupObj, null, 2)], formatBackupFileName(), {
+      type: 'application/json',
+      lastModified: Date.now(),
+    });
   },
 
   parseAndValidateBackup(fileContent: string): BackupPreviewSummary {

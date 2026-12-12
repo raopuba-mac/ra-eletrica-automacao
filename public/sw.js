@@ -1,5 +1,5 @@
 // Service Worker for RA Elétrica & Automação PWA and Offline Support
-const CACHE_NAME = 'ra-electrica-v13';
+const CACHE_NAME = 'ra-electrica-v14';
 const OFFLINE_URL = '/index.html';
 
 // Assets that are critical for offline boot
