@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { User, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { doc, getDocFromServer, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -8,6 +8,7 @@ interface AuthContextType {
   loading: boolean;
   error: string | null;
   signIn: () => Promise<void>;
+  signingIn: boolean;
   logOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   error: null,
   signIn: async () => {},
+  signingIn: false,
   logOut: async () => {},
   clearError: () => {}
 });
@@ -25,10 +27,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const signInLock = useRef(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
+      setLoading(false);
       if (u) {
         // Ensure user doc exists
         try {
@@ -45,16 +50,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           console.error("Error creating user profile", e);
         }
       }
-      setLoading(false);
-    });
+    }, () => { setLoading(false); setError('Não foi possível restaurar a sessão. Tente entrar novamente.'); });
     return unsub;
   }, []);
 
   const signIn = async () => {
+    if (signInLock.current) return;
+    signInLock.current = true;
+    setSigningIn(true);
     setError(null);
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      setUser(result.user);
+      setLoading(false);
     } catch (e: any) {
       console.error(e);
       let message = "Ocorreu um erro ao fazer login. Tente novamente.";
@@ -67,7 +76,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       } else if (e.message && (e.message.includes('network-error') || e.code === 'auth/network-request-failed')) {
         message = "Erro de conexão com o Firebase. Verifique sua conexão de rede ou se o seu firewall/rede corporativa está bloqueando os servidores do Google. Tente usar dados móveis (4G/5G) se persistir.";
       }
-      setError(message);
+      const code = typeof e?.code === 'string' && /^auth\/[a-z-]+$/.test(e.code) ? e.code : 'auth/session-error';
+      setError(message + ' (' + code + ')');
+    } finally {
+      signInLock.current = false;
+      setSigningIn(false);
     }
   };
 
@@ -78,7 +91,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const clearError = () => setError(null);
 
   return (
-    <AuthContext.Provider value={{ user, loading, error, signIn, logOut, clearError }}>
+    <AuthContext.Provider value={{ user, loading, error, signIn, signingIn, logOut, clearError }}>
       {children}
     </AuthContext.Provider>
   );
