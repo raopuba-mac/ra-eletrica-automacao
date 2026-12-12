@@ -1,4 +1,5 @@
 import webpush from 'web-push';
+import { isTrustedPushEndpoint } from './pushEndpointPolicy.js';
 import { createHash } from 'node:crypto';
 import { config } from '../config/index.js';
 import { getServerApp, getServerDb } from './adminFirebase.js';
@@ -31,8 +32,7 @@ export class NotificationService {
 
   async registerSubscription(userId: string, subscription: any): Promise<void> {
     if (!userId || typeof userId !== 'string' || userId.length > 128 ||
-      !subscription || typeof subscription.endpoint !== 'string' ||
-      !subscription.endpoint.startsWith('https://') || subscription.endpoint.length > 2048 ||
+      !subscription || !isTrustedPushEndpoint(subscription.endpoint) ||
       !subscription.keys || typeof subscription.keys.p256dh !== 'string' ||
       typeof subscription.keys.auth !== 'string') {
       throw new Error('INVALID_SUBSCRIPTION');
@@ -76,7 +76,7 @@ export class NotificationService {
     for (const entry of snapshot.docs) {
       const item = entry.data();
       const sub = item.subscription;
-      if (item.expired || !sub?.endpoint || (endpoint && sub.endpoint !== endpoint) || seenEndpoints.has(sub.endpoint)) continue;
+      if (item.expired || !isTrustedPushEndpoint(sub?.endpoint) || (endpoint && sub.endpoint !== endpoint) || seenEndpoints.has(sub.endpoint)) continue;
       seenEndpoints.add(sub.endpoint);
       try {
         await webpush.sendNotification(sub, payload, { TTL: 300, timeout: 10000 });

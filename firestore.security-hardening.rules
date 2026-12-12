@@ -1,0 +1,552 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isOwner(uid) && request.auth.token.email_verified == true;
+    }
+
+    function isScheduler() {
+      return isSignedIn() && request.auth.token.email == "scheduler@ra-eletrica.com";
+    }
+
+    function isDashboardUser() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+
+    // OS media must be Storage URLs, never embedded Data URLs/Base64.
+    function isValidMediaItem(media, index) {
+      return media[index] is string
+        && media[index].size() <= 2048
+        && !media[index].matches('^[dD][aA][tT][aA]:.*');
+    }
+
+    function isValidMediaRange0(media) {
+      let p0 = media.size() <= 0 || isValidMediaItem(media, 0);
+      let p1 = media.size() <= 1 || isValidMediaItem(media, 1);
+      let p2 = media.size() <= 2 || isValidMediaItem(media, 2);
+      let p3 = media.size() <= 3 || isValidMediaItem(media, 3);
+      let p4 = media.size() <= 4 || isValidMediaItem(media, 4);
+      let p5 = media.size() <= 5 || isValidMediaItem(media, 5);
+      let p6 = media.size() <= 6 || isValidMediaItem(media, 6);
+      let p7 = media.size() <= 7 || isValidMediaItem(media, 7);
+      let p8 = media.size() <= 8 || isValidMediaItem(media, 8);
+      let p9 = media.size() <= 9 || isValidMediaItem(media, 9);
+      return p0 && p1 && p2 && p3 && p4 && p5 && p6 && p7 && p8 && p9;
+    }
+
+    function isValidMediaRange1(media) {
+      let p10 = media.size() <= 10 || isValidMediaItem(media, 10);
+      let p11 = media.size() <= 11 || isValidMediaItem(media, 11);
+      let p12 = media.size() <= 12 || isValidMediaItem(media, 12);
+      let p13 = media.size() <= 13 || isValidMediaItem(media, 13);
+      let p14 = media.size() <= 14 || isValidMediaItem(media, 14);
+      let p15 = media.size() <= 15 || isValidMediaItem(media, 15);
+      let p16 = media.size() <= 16 || isValidMediaItem(media, 16);
+      let p17 = media.size() <= 17 || isValidMediaItem(media, 17);
+      let p18 = media.size() <= 18 || isValidMediaItem(media, 18);
+      let p19 = media.size() <= 19 || isValidMediaItem(media, 19);
+      return p10 && p11 && p12 && p13 && p14 && p15 && p16 && p17 && p18 && p19;
+    }
+
+    function isValidMediaRange2(media) {
+      let p20 = media.size() <= 20 || isValidMediaItem(media, 20);
+      let p21 = media.size() <= 21 || isValidMediaItem(media, 21);
+      let p22 = media.size() <= 22 || isValidMediaItem(media, 22);
+      let p23 = media.size() <= 23 || isValidMediaItem(media, 23);
+      let p24 = media.size() <= 24 || isValidMediaItem(media, 24);
+      let p25 = media.size() <= 25 || isValidMediaItem(media, 25);
+      let p26 = media.size() <= 26 || isValidMediaItem(media, 26);
+      let p27 = media.size() <= 27 || isValidMediaItem(media, 27);
+      let p28 = media.size() <= 28 || isValidMediaItem(media, 28);
+      let p29 = media.size() <= 29 || isValidMediaItem(media, 29);
+      return p20 && p21 && p22 && p23 && p24 && p25 && p26 && p27 && p28 && p29;
+    }
+
+    function isValidMediaRange3(media) {
+      let p30 = media.size() <= 30 || isValidMediaItem(media, 30);
+      let p31 = media.size() <= 31 || isValidMediaItem(media, 31);
+      let p32 = media.size() <= 32 || isValidMediaItem(media, 32);
+      let p33 = media.size() <= 33 || isValidMediaItem(media, 33);
+      let p34 = media.size() <= 34 || isValidMediaItem(media, 34);
+      let p35 = media.size() <= 35 || isValidMediaItem(media, 35);
+      let p36 = media.size() <= 36 || isValidMediaItem(media, 36);
+      let p37 = media.size() <= 37 || isValidMediaItem(media, 37);
+      let p38 = media.size() <= 38 || isValidMediaItem(media, 38);
+      let p39 = media.size() <= 39 || isValidMediaItem(media, 39);
+      return p30 && p31 && p32 && p33 && p34 && p35 && p36 && p37 && p38 && p39;
+    }
+
+    function isValidMediaRange4(media) {
+      let p40 = media.size() <= 40 || isValidMediaItem(media, 40);
+      let p41 = media.size() <= 41 || isValidMediaItem(media, 41);
+      let p42 = media.size() <= 42 || isValidMediaItem(media, 42);
+      let p43 = media.size() <= 43 || isValidMediaItem(media, 43);
+      let p44 = media.size() <= 44 || isValidMediaItem(media, 44);
+      let p45 = media.size() <= 45 || isValidMediaItem(media, 45);
+      let p46 = media.size() <= 46 || isValidMediaItem(media, 46);
+      let p47 = media.size() <= 47 || isValidMediaItem(media, 47);
+      let p48 = media.size() <= 48 || isValidMediaItem(media, 48);
+      let p49 = media.size() <= 49 || isValidMediaItem(media, 49);
+      return p40 && p41 && p42 && p43 && p44 && p45 && p46 && p47 && p48 && p49;
+    }
+
+    function isValidMediaList(media) {
+      return media.size() <= 50
+        && isValidMediaRange0(media)
+        && isValidMediaRange1(media)
+        && isValidMediaRange2(media)
+        && isValidMediaRange3(media)
+        && isValidMediaRange4(media);
+    }
+
+    // --- Collections ---
+
+    // 1. Users Profile
+    match /users/{userId} {
+      function isValidUser(data) {
+        let hasCore = data.keys().hasAll(['email', 'createdAt', 'updatedAt']);
+        let hasMaxKeys = data.size() <= 15;
+        let isTypes = data.email is string && data.email.size() <= 200
+          && data.createdAt is number
+          && data.updatedAt is number;
+        let pName = !('name' in data) || (data.name is string && data.name.size() <= 100);
+        let pCompany = !('companyName' in data) || (data.companyName is string && data.companyName.size() <= 200);
+        let pPhone = !('phone' in data) || (data.phone is string && data.phone.size() <= 50);
+        let pWhatsApp = !('whatsappInfo' in data) || (data.whatsappInfo is string && data.whatsappInfo.size() <= 50);
+        let pSlug = !('websiteSlug' in data) || (data.websiteSlug is string && data.websiteSlug.size() <= 100 && (data.websiteSlug == '' || data.websiteSlug.matches('^[a-z0-9\\-]+$')));
+        let pBio = !('bio' in data) || (data.bio is string && data.bio.size() <= 5000);
+        return hasCore && hasMaxKeys && isTypes && pName && pCompany && pPhone && pWhatsApp && pSlug && pBio;
+      }
+
+      allow get: if isOwner(userId) || isScheduler();
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidUser(incoming())
+        && request.auth.token.email_verified == true
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if isOwner(userId)
+        && isValidUser(incoming())
+        && request.auth.token.email_verified == true
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'companyName', 'phone', 'whatsappInfo', 'websiteSlug', 'bio', 'updatedAt']);
+    }
+
+    // 2. Clients (Restricted to authenticated owner)
+    match /clients/{clientId} {
+      function isValidClient(data) {
+        let hasCore = data.keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']);
+        let hasMaxKeys = data.size() <= 12;
+        let isTypes = data.userId is string && data.userId.size() <= 128
+          && data.name is string && data.name.size() <= 150
+          && data.createdAt is number
+          && data.updatedAt is number;
+        let pPhone = !('phone' in data) || (data.phone is string && data.phone.size() <= 50);
+        let pEmail = !('email' in data) || (data.email is string && data.email.size() <= 150);
+        let pAddress = !('address' in data) || (data.address is string && data.address.size() <= 255);
+        let pNotes = !('notes' in data) || (data.notes is string && data.notes.size() <= 1000);
+        return hasCore && hasMaxKeys && isTypes && pPhone && pEmail && pAddress && pNotes;
+      }
+
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isValidId(clientId) && isOwner(incoming().userId)
+        && isValidClient(incoming())
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if isValidId(clientId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidClient(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'notes', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 3. Quotes
+    match /quotes/{quoteId} {
+      function isValidQuote(data) {
+         let hasCore = data.keys().hasAll(['userId', 'clientId', 'status', 'createdAt', 'updatedAt']);
+         let hasMaxKeys = data.size() <= 12;
+         let isTypes = data.userId == request.auth.uid
+          && data.clientId is string && data.clientId.size() <= 128
+          && data.status is string && data.status in ['pending', 'approved', 'rejected']
+          && data.createdAt is number
+          && data.updatedAt is number;
+         let pClientName = !('clientName' in data) || (data.clientName is string && data.clientName.size() <= 150);
+         let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 1048400);
+         let pTotal = !('totalAmount' in data) || (data.totalAmount is number);
+         return hasCore && hasMaxKeys && isTypes && pClientName && pDesc && pTotal;
+      }
+
+      allow read: if isScheduler() || (isValidId(quoteId) && isOwner(existing().userId));
+      allow list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(quoteId) && isOwner(incoming().userId)
+        && isValidQuote(incoming())
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if isValidId(quoteId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidQuote(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'totalAmount', 'clientName', 'updatedAt']);
+
+      allow delete: if isValidId(quoteId) && isOwner(existing().userId);
+    }
+
+    // 4. Service Orders
+    match /serviceOrders/{orderId} {
+      function isValidOrder(data) {
+         let hasCore = data.keys().hasAll(['userId', 'clientId', 'status', 'createdAt', 'updatedAt']);
+         let hasMaxKeys = data.size() <= 20;
+         let isTypes = data.userId == request.auth.uid
+          && data.clientId is string && data.clientId.size() <= 128
+          && data.status is string && data.status in ['scheduled', 'in_progress', 'completed', 'cancelled']
+          && data.createdAt is number
+          && data.updatedAt is number;
+         let pQuoteId = !('quoteId' in data) || (data.quoteId is string && data.quoteId.size() <= 128);
+         let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 10000);
+         let pSched = !('scheduledDate' in data) || (data.scheduledDate is string && data.scheduledDate.size() <= 100);
+         let pSchedTime = !('scheduledTime' in data) || (data.scheduledTime is string && data.scheduledTime.size() <= 50);
+         let pPrice = !('finalPrice' in data) || (data.finalPrice is string && data.finalPrice.size() <= 50);
+         let pPhotos = !('photos' in data) || (data.photos is list && isValidMediaList(data.photos));
+         let pPhotosAfter = !('photosAfter' in data) || (data.photosAfter is list && isValidMediaList(data.photosAfter));
+         return hasCore && hasMaxKeys && isTypes && pQuoteId && pDesc && pSched && pSchedTime && pPrice && pPhotos && pPhotosAfter;
+      }
+
+      allow get, list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(orderId) && isOwner(incoming().userId)
+        && isValidOrder(incoming())
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if (isValidId(orderId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'status', 'description', 'scheduledDate', 'scheduledTime', 'finalPrice', 'photos', 'photosAfter', 'shareToken', 'updatedAt']))
+        || (isValidId(orderId)
+        && isScheduler()
+        && (!('signedAt' in existing()) || existing().signedAt == null || existing().signedAt == 0)
+        && incoming().userId == existing().userId
+        && incoming().clientId == existing().clientId
+        && incoming().status == existing().status
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().clientSignatureName is string && incoming().clientSignatureName.size() >= 2 && incoming().clientSignatureName.size() <= 150
+        && incoming().clientSignatureDoc is string && incoming().clientSignatureDoc.size() <= 50
+        && incoming().signedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['clientSignatureName', 'clientSignatureDoc', 'signedAt', 'updatedAt']));
+
+      allow delete: if isValidId(orderId) && isOwner(existing().userId);
+    }
+
+    // 5. Agenda
+    match /agenda/{eventId} {
+      function isValidEvent(data) {
+        let hasCore = data.keys().hasAll(['userId', 'title', 'date', 'type', 'createdAt', 'updatedAt']);
+        let hasMaxKeys = data.size() <= 12;
+        let isTypes = data.userId is string && data.userId.size() <= 128
+          && data.title is string && data.title.size() <= 200
+          && data.date is number
+          && data.type is string && data.type in ['service', 'visit', 'reminder']
+          && data.createdAt is number
+          && data.updatedAt is number;
+        let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 2000);
+        let pRecurrence = !('recurrence' in data) || (data.recurrence is string && data.recurrence.size() <= 50 && data.recurrence in ['none', 'daily', 'weekly', 'monthly']);
+        let pNotify = !('notifyTime' in data) || (data.notifyTime is string && data.notifyTime.size() <= 50 && data.notifyTime in ['none', 'at_event', '5_min', '15_min', '1_hour', '24_hours']);
+        return hasCore && hasMaxKeys && isTypes && pDesc && pRecurrence && pNotify;
+      }
+
+      allow read: if isScheduler() || (isValidId(eventId) && isOwner(existing().userId));
+      allow list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(eventId) && isOwner(incoming().userId)
+        && isValidEvent(incoming())
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if (isValidId(eventId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidEvent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'date', 'type', 'recurrence', 'notifyTime', 'updatedAt']))
+        || (isScheduler() && incoming().diff(existing()).affectedKeys().hasOnly(['notified']) && incoming().notified == true);
+
+      allow delete: if isValidId(eventId) && isOwner(existing().userId);
+    }
+
+    // 6. Push Subscriptions
+    match /push_subscriptions/{subId} {
+      // Registration and sending now use authenticated Firebase Admin routes.
+      allow read, write: if false;
+    }
+
+    // 7. Portfolio (Public read, isolated write)
+    match /portfolio/{itemId} {
+      function isValidPortfolio(data) {
+        let hasCore = data.keys().hasAll(['userId', 'title', 'isPublic', 'createdAt', 'updatedAt']);
+        let hasMaxKeys = data.size() <= 15;
+        let isTypes = data.userId is string && data.userId.size() <= 128
+          && data.title is string && data.title.size() <= 200
+          && data.isPublic is bool
+          && data.createdAt is number
+          && data.updatedAt is number;
+        let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 5000);
+        let pCat = !('category' in data) || (data.category is string && data.category.size() <= 100);
+        let pPhoto = !('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1048400);
+        let pMedia = !('mediaUrls' in data) || (data.mediaUrls is list && data.mediaUrls.size() <= 50 && (data.mediaUrls.size() == 0 || (data.mediaUrls.size() > 0 && data.mediaUrls[0] is string)));
+        return hasCore && hasMaxKeys && isTypes && pDesc && pCat && pPhoto && pMedia;
+      }
+
+      allow get: if isValidId(itemId) && (
+        (isSignedIn() && isOwner(existing().userId)) ||
+        (existing().isPublic == true && existing().userId == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId)
+      );
+
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid)
+        || (resource.data.isPublic == true && resource.data.userId == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId);
+
+      allow create: if isValidId(itemId) && isOwner(incoming().userId)
+        && isValidPortfolio(incoming())
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if isValidId(itemId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidPortfolio(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'photoUrl', 'mediaUrls', 'isPublic', 'updatedAt']);
+
+      allow delete: if isValidId(itemId) && isOwner(existing().userId);
+    }
+
+    // 8. Leads (Public lead creation with valid target owner, isolated management)
+    match /leads/{leadId} {
+      function isValidLead(data) {
+        let hasCore = data.keys().hasAll(['name', 'phone', 'status', 'createdAt', 'updatedAt', 'userId']);
+        let hasMaxKeys = data.size() <= 15;
+        let isTypes = data.name is string && data.name.size() <= 150
+          && data.phone is string && data.phone.size() <= 50
+          && data.status is string && data.status in ['new', 'contacted', 'converted', 'archived']
+          && data.createdAt is number
+          && data.updatedAt is number;
+        let pUserId = data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128;
+        let pEmail = !('email' in data) || (data.email is string && data.email.size() <= 150);
+        let pAddress = !('address' in data) || (data.address is string && data.address.size() <= 500);
+        let pService = !('serviceType' in data) || (data.serviceType is string && data.serviceType.size() <= 150);
+        let pNotes = !('notes' in data) || (data.notes is string && data.notes.size() <= 5000);
+        return hasCore && hasMaxKeys && isTypes && pUserId && pEmail && pAddress && pService && pNotes;
+      }
+
+      allow read, list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && exists(/databases/$(database)/documents/users/$(incoming().userId))
+        && incoming().createdAt is number
+        && incoming().updatedAt is number
+        && isOwner(incoming().userId);
+
+      allow update: if isValidId(leadId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidLead(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'name', 'phone', 'email', 'address', 'serviceType', 'notes', 'updatedAt']);
+
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // 9. Notification Events (Scheduler lock / idempotency)
+    match /notification_events/{eventId} {
+      function isValidEventLock(data) {
+        let hasCore = data.keys().hasAll(['userId', 'type', 'originId', 'status']);
+        let hasMaxKeys = data.size() <= 8;
+        let isTypes = data.userId is string && data.userId.size() <= 128
+          && data.type is string && data.type.size() <= 50
+          && data.originId is string && data.originId.size() <= 128
+          && data.status is string && data.status in ['processing', 'sent', 'failed'];
+        let pReservedAt = !('reservedAt' in data) || (data.reservedAt is number);
+        let pSentAt = !('sentAt' in data) || (data.sentAt is number);
+        let pFailedAt = !('failedAt' in data) || (data.failedAt is number);
+        return hasCore && hasMaxKeys && isTypes && pReservedAt && pSentAt && pFailedAt;
+      }
+
+      allow get, list: if isScheduler();
+      allow create, update: if isScheduler() && isValidEventLock(incoming());
+      allow delete: if false;
+    }
+
+    // 10. Services (Public list, isolated management)
+    match /services/{serviceId} {
+      function isValidService(data) {
+         let hasCore = data.keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']);
+         let hasMaxKeys = data.size() <= 12;
+         let isTypes = data.userId == request.auth.uid
+           && data.name is string && data.name.size() <= 150
+           && data.createdAt is number
+           && data.updatedAt is number;
+         let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 3000);
+         let pPrice = !('price' in data) || (data.price is number);
+         return hasCore && hasMaxKeys && isTypes && pDesc && pPrice;
+      }
+
+      allow read: if isValidId(serviceId);
+      allow list: if true;
+
+      allow create: if isValidId(serviceId) && isOwner(incoming().userId)
+        && isValidService(incoming())
+        && incoming().createdAt is number
+        && incoming().updatedAt is number;
+
+      allow update: if isValidId(serviceId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidService(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'price', 'updatedAt']);
+
+      allow delete: if isValidId(serviceId) && isOwner(existing().userId);
+    }
+
+    // 11. Site Settings (Public read, owner-isolated write)
+    match /site_settings/{settingId} {
+      function isSiteSettingsOwner() {
+        return isSignedIn()
+          && request.auth.uid == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId;
+      }
+
+      allow get: if settingId in ['public_config', 'categories']
+        || isSiteSettingsOwner();
+
+      allow list: if isSiteSettingsOwner();
+
+      // public_config é criado apenas durante a configuração inicial.
+      // Depois de existente, não pode ser recriado pelo cliente.
+      allow create: if settingId != 'public_config'
+        && isSiteSettingsOwner()
+        && incoming().userId == request.auth.uid;
+
+      allow update: if isSiteSettingsOwner()
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && (
+          settingId != 'public_config'
+          || (
+            existing().ownerId == request.auth.uid
+            && existing().userId == request.auth.uid
+            && incoming().ownerId == request.auth.uid
+            && incoming().userId == request.auth.uid
+          )
+        );
+
+      // public_config é a âncora de propriedade do sistema.
+      allow delete: if settingId != 'public_config'
+        && isSiteSettingsOwner()
+        && existing().userId == request.auth.uid;
+    }
+
+    // 12. Financial Transactions
+    match /financial_transactions/{transactionId} {
+      function isValidFinancialTransaction(data) {
+        let hasCore = data.keys().hasAll(['userId', 'description', 'amount', 'dueDate', 'type', 'status', 'createdAt', 'updatedAt']);
+        let hasMaxKeys = data.size() <= 20;
+        let isTypes = data.userId == request.auth.uid
+          && data.description is string && data.description.size() > 0 && data.description.size() <= 500
+          && data.amount is number && data.amount >= 0.01 && data.amount <= 1000000000
+          && data.dueDate is int && data.dueDate > 0 && data.dueDate % 86400000 == 0
+          && data.type is string && data.type in ['income', 'expense']
+          && data.status is string && data.status in ['pending', 'paid', 'canceled']
+          && data.createdAt is number
+          && data.updatedAt is number;
+        let pOrigin = !('origin' in data) || (data.origin is string && data.origin in ['manual', 'service_order', 'quote']);
+        let pOriginId = !('originId' in data) || (data.originId == null || (data.originId is string && data.originId.size() <= 128));
+        let pClientId = !('clientId' in data) || (data.clientId == null || (data.clientId is string && data.clientId.size() <= 128));
+        let pClientName = !('clientName' in data) || (data.clientName == null || (data.clientName is string && data.clientName.size() <= 150));
+        let pCategory = !('category' in data) || (data.category is string && data.category.size() <= 100);
+        let pPayDate = !('paymentDate' in data) || (data.paymentDate == null || data.paymentDate is number);
+        let pPayMethod = !('paymentMethod' in data) || (data.paymentMethod == null || (data.paymentMethod is string && data.paymentMethod in ['pix', 'cash', 'card', 'transfer', 'other']));
+        let pNotes = !('notes' in data) || (data.notes == null || (data.notes is string && data.notes.size() <= 1000));
+        return hasCore && hasMaxKeys && isTypes && pOrigin && pOriginId && pClientId && pClientName && pCategory && pPayDate && pPayMethod && pNotes;
+      }
+
+      // Pending-only direct writes; linked OS creation is handled by the authenticated server.
+      // Before deploying, homologate backup restoration of historical and linked records.
+      function isValidPaidTransition(data) {
+        return data.status == 'paid'
+          && data.paymentDate is int && data.paymentDate > 0
+          && data.paymentDate % 86400000 == 0
+          && data.paymentDate <= request.time.toMillis()
+          && data.paymentMethod in ['pix', 'cash', 'card', 'transfer', 'other']
+          && data.diff(existing()).affectedKeys().hasOnly(['status', 'paymentDate', 'paymentMethod', 'updatedAt']);
+      }
+
+      allow read: if isValidId(transactionId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isValidId(transactionId) && isOwner(incoming().userId)
+        && isValidFinancialTransaction(incoming())
+        && incoming().type == 'income'
+        && incoming().status == 'pending'
+        && incoming().origin == 'manual'
+        && incoming().get('originId', null) == null
+        && incoming().get('paymentDate', null) == null;
+
+      allow update: if isValidId(transactionId) && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && existing().status == 'pending'
+        && isValidFinancialTransaction(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (incoming().status == 'pending'
+            && incoming().get('paymentDate', null) == null
+            && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'amount', 'dueDate', 'clientId', 'clientName', 'category', 'paymentMethod', 'notes', 'updatedAt']))
+          || isValidPaidTransition(incoming())
+          || (incoming().status == 'canceled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+  }
+}
