@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -12,6 +12,7 @@ import {
   FileText,
   Tag,
   ExternalLink,
+  Download,
 } from 'lucide-react';
 import { FinancialTransaction } from '../types/financial.types';
 import {
@@ -35,6 +36,23 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
   onCancel,
 }) => {
   const navigate = useNavigate();
+  const [generatingReceipt, setGeneratingReceipt] = useState(false);
+  const receiptLock = useRef(false);
+  const handleReceipt = async () => {
+    if (receiptLock.current) return;
+    receiptLock.current = true;
+    setGeneratingReceipt(true);
+    try {
+      const { generateFinancialReceipt } = await import('../services/receiptPdfService');
+      await generateFinancialReceipt(transaction.id);
+    } catch (err) {
+      console.error('Receipt generation failed', err);
+      window.alert(err instanceof Error ? err.message : 'Não foi possível gerar o recibo.');
+    } finally {
+      receiptLock.current = false;
+      setGeneratingReceipt(false);
+    }
+  };
   const derivedStatus = getDerivedStatus(transaction);
   const statusCfg = STATUS_CONFIG[derivedStatus];
 
@@ -183,6 +201,20 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
             >
               <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
               <span className="hidden sm:inline">Ver OS</span>
+            </button>
+          )}
+
+          {transaction.type === 'income' && transaction.status === 'paid' && (
+            <button
+              type="button"
+              disabled={generatingReceipt}
+              onClick={handleReceipt}
+              className="p-2 rounded-xl text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition-all flex items-center gap-1 disabled:opacity-50"
+              title="Gerar recibo do pagamento confirmado"
+              aria-label="Gerar recibo PDF"
+            >
+              <Download className="w-4 h-4" />
+              <span>{generatingReceipt ? 'Gerando...' : 'Recibo PDF'}</span>
             </button>
           )}
 
