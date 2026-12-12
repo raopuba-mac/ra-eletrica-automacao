@@ -41,6 +41,7 @@ export function useSettings() {
   const [importPreview, setImportPreview] = useState<BackupPreviewSummary | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const restoreLock = useRef(false);
 
   useEffect(() => {
     async function loadConfig() {
@@ -145,7 +146,8 @@ export function useSettings() {
       reader.onload = (event) => {
         try {
           const content = event.target?.result as string;
-          const summary = settingsService.parseAndValidateBackup(content);
+          if (activeUid.current !== user.uid) throw new Error('Sessão alterada. Selecione o arquivo novamente.');
+          const summary = settingsService.parseAndValidateBackup(content, user.uid);
           setImportPreview(summary);
           setIsModalOpen(true);
         } catch (err: any) {
@@ -164,28 +166,26 @@ export function useSettings() {
   };
 
   const handleConfirmRestore = async () => {
-    if (!user || !importPreview) return;
+    if (!user || !importPreview || restoreLock.current) return;
+    restoreLock.current = true;
     setIsRestoring(true);
     try {
       const result = await settingsService.importBackup(user.uid, importPreview);
-      const isSuccess = result.failedCount === 0;
-      const title = isSuccess
-        ? 'Restauração Concluída com Sucesso!'
-        : 'Restauração Concluída com Alertas / FalhasParciais';
-
       alert(
-        `${title}\n\n` +
-          `• Total restaurados com sucesso: ${result.restoredCount} registro(s)\n` +
-          `• Falhas de restauração: ${result.failedCount} registro(s)\n\n` +
-          `Os dados válidos foram mesclados com a sua conta.`
+        'Conferência de backup concluída — nenhum dado alterado.\\n\\n' +
+        '• Já existentes na conta: ' + result.existingCount + '\\n' +
+        '• Não encontrados na consulta da conta: ' + result.missingCount + '\\n' +
+        '• Não foi possível conferir: ' + result.unknownCount + '\\n\\n' +
+        Object.entries(result.breakdown).map(([name, r]) => name + ': ' + r.existing + ' existentes, ' + r.missing + ' ausentes, ' + r.unknown + ' não conferidos').join('\\n') +
+        '\\n\\nA recuperação de registros ausentes exige homologação adicional.'
       );
       setIsModalOpen(false);
       setImportPreview(null);
-      window.location.reload();
     } catch (err: any) {
       console.error('Erro ao restaurar backup:', err);
-      alert(err.message || 'Erro durante o processo de restauração.');
+      alert(err.message || 'Erro durante a conferência do backup.');
     } finally {
+      restoreLock.current = false;
       setIsRestoring(false);
     }
   };

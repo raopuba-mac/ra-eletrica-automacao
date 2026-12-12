@@ -42,7 +42,7 @@ export const SettingsBackup: React.FC<SettingsBackupProps> = ({
             Cópia de Segurança & Exportação V2
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Gere cópias de segurança completas do seu RA ERP contendo Clientes, Leads, Orçamentos, Ordens de Serviço, Agenda, Serviços, Portfólio, Configurações do Site e Lançamentos Financeiros.
+            Gere cópias de segurança dos registros do RA ERP contendo Clientes, Leads, Orçamentos, Ordens de Serviço, Agenda, Serviços, Portfólio, Configurações do Site e Lançamentos Financeiros.
           </p>
         </div>
       </div>
@@ -72,7 +72,7 @@ export const SettingsBackup: React.FC<SettingsBackupProps> = ({
             onClick={() => document.getElementById('import-backup-file')?.click()}
             className="h-14 w-full bg-white border-slate-200 text-slate-700 font-bold uppercase tracking-widest text-[10px] rounded-xl hover:bg-slate-50 transition shadow-xs"
           >
-            <Upload className="w-4 h-4 mr-2 text-blue-600" /> Importar Backup V2 (Restaurar)
+            <Upload className="w-4 h-4 mr-2 text-blue-600" /> Conferir Backup V2
           </Button>
         </div>
       </div>
@@ -96,7 +96,7 @@ export const SettingsBackup: React.FC<SettingsBackupProps> = ({
       {backupMessage && <p role="status" className="text-xs text-slate-700 break-words">{backupMessage}</p>}
 
       <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider text-center">
-        🔒 A restauração valida o arquivo e solicita confirmação explícita antes de mesclar os registros com sua conta.
+        A conferência valida o arquivo e compara os registros com sua conta, sem alterar o banco. Recuperação de dados ausentes ainda em homologação.
       </p>
 
       {/* Confirmation Modal */}

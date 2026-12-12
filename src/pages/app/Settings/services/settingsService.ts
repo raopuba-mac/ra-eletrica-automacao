@@ -7,6 +7,7 @@ import {
   enableNetwork,
   collection,
   getDocs,
+  getDocsFromServer,
   query,
   where,
 } from 'firebase/firestore';
@@ -194,7 +195,8 @@ export const settingsService = {
     });
   },
 
-  parseAndValidateBackup(fileContent: string): BackupPreviewSummary {
+  parseAndValidateBackup(fileContent: string, userId: string): BackupPreviewSummary {
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão inválida.');
     let parsed: any;
     try {
       parsed = JSON.parse(fileContent);
@@ -216,19 +218,23 @@ export const settingsService = {
       );
     }
 
-    let rawVersion = parsed.version;
-    if (typeof rawVersion === 'number' && rawVersion > 2) {
-      throw new Error(
-        `Versão de backup (${rawVersion}) não suportada pelo sistema atual.`
-      );
-    }
-
+    if (parsed.version !== 2 || parsed.app !== 'RA ERP') throw new Error('Use um arquivo Backup V2 original do RA ERP.');
+    if (parsed.userId !== userId) throw new Error('Este backup não pertence à conta conectada.');
     const dataObj = parsed.data;
-
+    if (Array.isArray(dataObj)) throw new Error('Estrutura do backup inválida.');
     const extractArray = (key: string): any[] => {
       const val = dataObj[key];
-      if (!Array.isArray(val)) return [];
-      return val.filter((item) => item && typeof item === 'object');
+      if (!Array.isArray(val)) throw new Error('Coleção ausente ou inválida: ' + key);
+      const seen = new Set<string>();
+      for (const item of val) {
+        if (!item || typeof item !== 'object' || Array.isArray(item) ||
+            typeof item._id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(item._id) ||
+            seen.has(item._id)) throw new Error('Registro inválido ou duplicado em ' + key);
+        if (item.userId !== userId) throw new Error('Registro de outra conta ou sem proprietário em ' + key);
+        if (key === 'site_settings' && item._id === 'public_config' && item.ownerId !== userId) throw new Error('Proprietário do site incompatível.');
+        seen.add(item._id);
+      }
+      return val;
     };
 
     const clients = extractArray('clients');
@@ -264,7 +270,8 @@ export const settingsService = {
     };
 
     return {
-      version: rawVersion || '1.0',
+      version: 2,
+      userId,
       app: parsed.app || 'RA ERP',
       exportedAt: parsed.exportedAt ? String(parsed.exportedAt) : 'Data não informada',
       counts,
@@ -283,116 +290,35 @@ export const settingsService = {
     };
   },
 
-  async importBackup(
-    userId: string,
-    previewSummary: BackupPreviewSummary
-  ): Promise<RestorationResult> {
-    if (!previewSummary || !previewSummary.normalizedData) {
-      throw new Error('Dados de backup inválidos ou não analisados.');
-    }
-
-    const { profile, normalizedData } = previewSummary;
-    let totalRestored = 0;
-    let totalFailed = 0;
-    const breakdown: Record<string, number> = {
-      profile: 0,
-      clients: 0,
-      leads: 0,
-      quotes: 0,
-      serviceOrders: 0,
-      agenda: 0,
-      services: 0,
-      portfolio: 0,
-      site_settings: 0,
-      financial_transactions: 0,
-    };
-
-    if (profile && typeof profile === 'object') {
+  // Read-only comparison: no database writes, no profile changes, no data migration.
+  async importBackup(userId: string, previewSummary: BackupPreviewSummary): Promise<RestorationResult> {
+    if (auth.currentUser?.uid !== userId || previewSummary.userId !== userId) throw new Error('Backup incompatível com a conta conectada.');
+    const breakdown: RestorationResult['breakdown'] = {};
+    let existingCount = 0;
+    let missingCount = 0;
+    let unknownCount = 0;
+    for (const [colName, items] of Object.entries(previewSummary.normalizedData)) {
+      if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada. Verificação interrompida.');
+      if (!items.length) {
+        breakdown[colName] = { existing: 0, missing: 0, unknown: 0 };
+        continue;
+      }
       try {
-        const userRef = doc(db, 'users', userId);
-        const { updatedAt, createdAt, email, ...profileData } = profile;
-        await setDoc(
-          userRef,
-          {
-            ...profileData,
-            updatedAt: Date.now(),
-          },
-          { merge: true }
-        );
-        breakdown.profile = 1;
-      } catch (err) {
-        console.error('Erro ao restaurar perfil:', err);
+        const source = colName === 'site_settings' ? collection(db, colName) : query(collection(db, colName), where('userId', '==', userId));
+        const snapshot = await getDocsFromServer(source);
+        const ids = new Set(snapshot.docs.filter(d => d.data().userId === userId).map(d => d.id));
+        const existing = items.filter(item => ids.has(item._id)).length;
+        const missing = items.length - existing;
+        breakdown[colName] = { existing, missing, unknown: 0 };
+        existingCount += existing;
+        missingCount += missing;
+      } catch {
+        breakdown[colName] = { existing: 0, missing: 0, unknown: items.length };
+        unknownCount += items.length;
       }
     }
-
-    const restoreCollection = async (
-      colName: string,
-      items: any[],
-      attachUserId: boolean = true
-    ) => {
-      let count = 0;
-      for (const item of items) {
-        if (!item || typeof item !== 'object') continue;
-        try {
-          const docId = item.id || item._id || doc(collection(db, colName)).id;
-          const { _id, id, ...docData } = item;
-
-          if (attachUserId || colName === 'site_settings') {
-            docData.userId = userId;
-          }
-
-          if (colName === 'site_settings' && docId === 'public_config') {
-            docData.ownerId = userId;
-          }
-
-          if (docData.createdAt !== undefined && docData.createdAt !== null) {
-            const createdVal = Number(docData.createdAt);
-            if (Number.isFinite(createdVal)) {
-              docData.createdAt = createdVal;
-            } else {
-              delete docData.createdAt;
-            }
-          } else {
-            delete docData.createdAt;
-          }
-
-          if (docData.updatedAt !== undefined && docData.updatedAt !== null) {
-            const updatedVal = Number(docData.updatedAt);
-            if (Number.isFinite(updatedVal)) {
-              docData.updatedAt = updatedVal;
-            } else {
-              delete docData.updatedAt;
-            }
-          } else {
-            delete docData.updatedAt;
-          }
-
-          await setDoc(doc(db, colName, docId), docData, { merge: true });
-          count++;
-          totalRestored++;
-        } catch (itemErr) {
-          console.error(`Erro ao restaurar item em ${colName}:`, itemErr);
-          totalFailed++;
-        }
-      }
-      breakdown[colName] = count;
-    };
-
-    await restoreCollection('clients', normalizedData.clients);
-    await restoreCollection('leads', normalizedData.leads);
-    await restoreCollection('quotes', normalizedData.quotes);
-    await restoreCollection('serviceOrders', normalizedData.serviceOrders);
-    await restoreCollection('agenda', normalizedData.agenda);
-    await restoreCollection('services', normalizedData.services);
-    await restoreCollection('portfolio', normalizedData.portfolio);
-    await restoreCollection('site_settings', normalizedData.site_settings, false);
-    await restoreCollection('financial_transactions', normalizedData.financial_transactions);
-
-    return {
-      restoredCount: totalRestored,
-      failedCount: totalFailed,
-      breakdown,
-    };
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada. Verificação interrompida.');
+    return { existingCount, missingCount, unknownCount, breakdown };
   },
 
   async forceSyncData(): Promise<void> {
