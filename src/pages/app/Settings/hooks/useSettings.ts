@@ -171,14 +171,25 @@ export function useSettings() {
     setIsRestoring(true);
     try {
       const result = await settingsService.importBackup(user.uid, importPreview);
-      alert(
-        'Conferência de backup concluída — nenhum dado alterado.\\n\\n' +
-        '• Já existentes na conta: ' + result.existingCount + '\\n' +
-        '• Não encontrados na consulta da conta: ' + result.missingCount + '\\n' +
-        '• Não foi possível conferir: ' + result.unknownCount + '\\n\\n' +
-        Object.entries(result.breakdown).map(([name, r]) => name + ': ' + r.existing + ' existentes, ' + r.missing + ' ausentes, ' + r.unknown + ' não conferidos').join('\\n') +
-        '\\n\\nA recuperação de registros ausentes exige homologação adicional.'
-      );
+      const labels: Record<string, string> = {
+        clients: 'Clientes', leads: 'Leads', quotes: 'Orçamentos',
+        serviceOrders: 'Ordens de Serviço', agenda: 'Agenda', services: 'Serviços',
+        portfolio: 'Portfólio', site_settings: 'Configurações',
+        financial_transactions: 'Financeiro',
+      };
+      alert([
+        'Conferência de backup concluída — nenhum dado alterado.',
+        '',
+        'Já existentes na conta: ' + result.existingCount,
+        'Não encontrados na conta: ' + result.missingCount,
+        'Não foi possível conferir: ' + result.unknownCount,
+        '',
+        ...Object.entries(result.breakdown).map(([name, r]) =>
+          (labels[name] || name) + ': ' + r.existing + ' existentes, ' + r.missing + ' ausentes, ' + r.unknown + ' não conferidos'
+        ),
+        '',
+        'A recuperação de registros ausentes exige homologação adicional.',
+      ].join('\n'));
       setIsModalOpen(false);
       setImportPreview(null);
     } catch (err: any) {
