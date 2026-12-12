@@ -16,10 +16,28 @@ function authorized(req: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// Cabeçalho dedicado ao agendador externo, somente nas rotas de Preview.
+function previewAuthorized(req: Request): boolean {
+  const secret = process.env.PREVIEW_CRON_SECRET;
+  const custom = req.headers['x-ra-cron-secret'];
+  const auth = req.headers.authorization;
+  const provided = typeof custom === 'string' ? custom
+    : typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7) : undefined;
+  const a = typeof provided === 'string' ? Buffer.from(provided) : null;
+  const b = secret ? Buffer.from(secret) : null;
+  const ok = Boolean(a && b && a.length === b.length && timingSafeEqual(a, b));
+  if (!ok) console.warn('[Preview Cron Auth] rejected', {
+    secretConfigured: Boolean(secret),
+    customHeaderPresent: typeof custom === 'string',
+    bearerHeaderPresent: typeof auth === 'string' && auth.startsWith('Bearer '),
+  });
+  return ok;
+}
+
 // Rota diagnóstica sem alteração de dados, autorizada e exclusiva do Preview.
 router.get('/cron/health', async (req: Request, res: Response) => {
   if (process.env.VERCEL_ENV !== 'preview') return res.sendStatus(404);
-  if (!authorized(req)) return res.sendStatus(401);
+  if (!previewAuthorized(req)) return res.sendStatus(401);
   try {
     await getServerDb().collection('push_subscriptions').limit(1).get();
     return res.json({ success: true, backend: 'firebase-admin', firestore: 'connected', scopeConfigured: Boolean(process.env.PREVIEW_PUSH_TEST_UID && process.env.PREVIEW_PUSH_TEST_UID.length <= 128) });
@@ -32,7 +50,7 @@ router.get('/cron/health', async (req: Request, res: Response) => {
 // Isola o cron de um minuto dos alertas de leads, orçamentos e financeiro.
 router.get('/cron/check-agenda', async (req: Request, res: Response) => {
   if (process.env.VERCEL_ENV !== 'preview') return res.sendStatus(404);
-  if (!authorized(req)) return res.sendStatus(401);
+  if (!previewAuthorized(req)) return res.sendStatus(401);
   res.set('Cache-Control', 'no-store');
   try {
     const agendaNotified = await runPreviewAgendaReminders();
