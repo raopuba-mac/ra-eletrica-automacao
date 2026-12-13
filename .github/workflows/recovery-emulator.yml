@@ -6,6 +6,7 @@ on:
     paths:
       - 'tests/emulator/**'
       - 'server/services/clientRecoveryCandidate.ts'
+      - 'firestore.security-hardening.rules'
       - '.github/workflows/recovery-emulator.yml'
   workflow_dispatch:
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +28,7 @@ jobs:
       - run: npm ci
       - name: Test local demo project only (no deployed Firebase)
         run: npx --yes firebase-tools@14.12.0 emulators:exec --only firestore --project demo-ra-recovery --config tests/emulator/firebase.json "npx --no-install tsx --test tests/emulator/clientRecovery.integration.ts"
+      - name: Validate candidate rules locally with synthetic accounts
+        run: |
+          cp firestore.security-hardening.rules tests/emulator/candidate.generated.rules
+          npx --yes firebase-tools@14.12.0 emulators:exec --only auth,firestore --project demo-ra-rules --config tests/emulator/rules.firebase.json "npx --no-install tsx --test tests/emulator/securityRules.integration.ts"
