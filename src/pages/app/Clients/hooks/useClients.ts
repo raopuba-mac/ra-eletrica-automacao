@@ -90,16 +90,6 @@ export function useClients() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Excluir este cliente? Esta ação não pode ser desfeita.')) return;
-    try {
-      await clientService.deleteClient(id);
-      showToast('Cliente excluído permanentemente.');
-    } catch (err: any) {
-      console.error(err);
-      showToast('Erro ao excluir cliente: Permissão negada.', 'error');
-    }
-  };
 
   const toggleExpandHistory = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
@@ -126,7 +116,6 @@ export function useClients() {
     handleOpenCreateDialog,
     handleEdit,
     handleSubmit,
-    handleDelete,
     toggleExpandHistory,
   };
 }

@@ -4,7 +4,6 @@ import {
   where,
   onSnapshot,
   addDoc,
-  deleteDoc,
   doc,
   updateDoc,
   Unsubscribe,
@@ -68,13 +67,6 @@ export const clientService = {
     });
   },
 
-  /**
-   * Deletes a client from Firestore.
-   */
-  async deleteClient(clientId: string): Promise<void> {
-    const clientRef = doc(db, 'clients', clientId);
-    await deleteDoc(clientRef);
-  },
 
   /**
    * Subscribes to real-time quotes history for a specific client.

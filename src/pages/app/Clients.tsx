@@ -34,7 +34,6 @@ export default function Clients() {
     handleOpenCreateDialog,
     handleEdit,
     handleSubmit,
-    handleDelete,
     toggleExpandHistory,
   } = useClients();
 
@@ -42,7 +41,7 @@ export default function Clients() {
     <div className="space-y-6">
       <PageHeader
         title="Clientes"
-        description="Gerencie seus contatos e informações dos clientes."
+        description="Gerencie seus contatos e informações dos clientes. Cadastros protegidos contra exclusão para preservar o histórico."
         action={
           <Dialog
             open={isDialogOpen}
@@ -91,7 +90,6 @@ export default function Clients() {
               userId={user?.uid || ''}
               isExpanded={expandedId === c.id}
               onEdit={handleEdit}
-              onDelete={handleDelete}
               onToggleExpand={toggleExpandHistory}
             />
           ))}
