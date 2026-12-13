@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - preview/ra-erp-5.0
+      - fix/supabase-storage-preview
   workflow_dispatch:
 
 permissions:
@@ -20,9 +21,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Testes unitários isolados (sem banco ou credenciais)
+        run: npx --no-install tsx --test tests/*.test.ts
       - name: Tipagem
-        run: npx tsc --noEmit
-      - name: Testes de lembretes
-        run: npx tsx --test tests/reminderSchedule.test.ts
+        if: ${{ !cancelled() }}
+        run: npx --no-install tsc --noEmit
       - name: Build
+        if: ${{ !cancelled() }}
         run: npm run build
