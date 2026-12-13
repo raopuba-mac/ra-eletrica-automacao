@@ -1,0 +1,29 @@
+name: Recuperacao isolada RA ERP
+on:
+  push:
+    branches:
+      - fix/supabase-storage-preview
+    paths:
+      - 'tests/emulator/**'
+      - 'server/services/clientRecoveryCandidate.ts'
+      - '.github/workflows/recovery-emulator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Test local demo project only (no deployed Firebase)
+        run: npx --yes firebase-tools@14.12.0 emulators:exec --only firestore --project demo-ra-recovery --config tests/emulator/firebase.json "npx --no-install tsx --test tests/emulator/clientRecovery.integration.ts"
