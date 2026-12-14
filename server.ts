@@ -1,6 +1,6 @@
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { createApp } from './server/app.js';
 import { config } from './server/config/index.js';
 import chatRouter from './server/routes/chat.js';
 import voiceRouter from './server/routes/voice.js';
@@ -14,75 +14,25 @@ import financialRouter from './server/routes/financial.js';
 import { startScheduler } from './server/services/scheduler.service.js';
 import { errorHandler } from './server/middleware/errorHandler.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const app = express();
-
-// Trust first proxy (Vercel / Cloud Run) for accurate IP rate limiting
-app.set('trust proxy', 1);
-
-// Public lead endpoint: strict JSON size cap before the general API parser.
-app.use('/api/public/leads', express.json({ limit: '12kb' }));
-app.use(express.json({ limit: '1mb' }));
-
-// Restrict browser access to known origins. Additional preview origins must be
-// explicitly listed in the Vercel environment variable CORS_ALLOWED_ORIGINS.
-function normalizeOrigin(value: string): string {
-  try {
-    return new URL(value).origin;
-  } catch {
-    return '';
-  }
-}
-const configuredOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
-  .split(',')
-  .map((value) => normalizeOrigin(value.trim()))
-  .filter(Boolean);
-const trustedOrigins = new Set([
-  'https://ra-eletrica.com.br',
-  'https://www.ra-eletrica.com.br',
-  normalizeOrigin(config.appUrl),
-  normalizeOrigin(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : ''),
-  normalizeOrigin(process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : ''),
-  ...configuredOrigins,
-  ...(config.nodeEnv !== 'production'
-    ? ['http://localhost:3000', 'http://localhost:5173']
-    : []),
-].filter(Boolean));
-
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  res.vary('Origin');
-
-  if (origin && !trustedOrigins.has(normalizeOrigin(origin))) {
-    return res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
-  }
-
-  if (origin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, PATCH, DELETE');
-  res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
+const app = createApp({
+  appUrl: config.appUrl,
+  nodeEnv: config.nodeEnv,
+  corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS,
+  vercelUrl: process.env.VERCEL_URL,
+  vercelBranchUrl: process.env.VERCEL_BRANCH_URL,
+  routers: [
+    chatRouter,
+    voiceRouter,
+    notificationsRouter,
+    cronRouter,
+    publicLeadsRouter,
+    publicOsRouter,
+    publicPortfolioRouter,
+    storageSessionRouter,
+    financialRouter,
+  ],
+  errorHandler,
 });
-
-// Mount modular API routers
-app.use('/api', chatRouter);
-app.use('/api', voiceRouter);
-app.use('/api', notificationsRouter);
-app.use('/api', cronRouter);
-app.use('/api', publicLeadsRouter);
-app.use('/api', publicOsRouter);
-app.use('/api', publicPortfolioRouter);
-app.use('/api', storageSessionRouter);
-app.use('/api', financialRouter);
-
-// Global Error Handler for API routes
-app.use(errorHandler);
 
 // Vite middleware and server startup
 async function setupViteAndListen() {
