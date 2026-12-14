@@ -1,6 +1,6 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { collection, query, getDocs, limit } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { cn } from '../../lib/utils';
 import { Button, buttonVariants } from '../../components/ui/button';
@@ -29,9 +29,9 @@ export default function Home() {
   useEffect(() => {
     async function loadPublicData() {
       try {
-        const usersSnap = await getDocs(query(collection(db, 'users'), limit(1)));
-        if (!usersSnap.empty) {
-          const u = usersSnap.docs[0].data();
+        const configSnap = await getDoc(doc(db, 'site_settings', 'public_config'));
+        if (configSnap.exists()) {
+          const u = configSnap.data();
           if (u.whatsappInfo) {
             const p = String(u.whatsappInfo).replace(/\D/g, '');
             setPhone(p.startsWith('55') ? p : (p ? '55' + p : '5534992609206'));
