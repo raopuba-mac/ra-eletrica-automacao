@@ -32,7 +32,8 @@ service cloud.firestore {
     }
 
     function isScheduler() {
-      return isSignedIn() && request.auth.token.email == "scheduler@ra-eletrica.com";
+      // Server scheduler uses Firebase Admin; no client identity receives this privilege.
+      return false;
     }
 
     function isDashboardUser() {
