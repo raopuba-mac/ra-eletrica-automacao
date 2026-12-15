@@ -435,7 +435,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 10. Services (Public list, isolated management)
+    // 10. Services (Owner-isolated catalog)
     match /services/{serviceId} {
       function isValidService(data) {
          let hasCore = data.keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']);
@@ -449,8 +449,8 @@ service cloud.firestore {
          return hasCore && hasMaxKeys && isTypes && pDesc && pPrice;
       }
 
-      allow read: if isValidId(serviceId);
-      allow list: if true;
+      allow get: if isValidId(serviceId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
 
       allow create: if isValidId(serviceId) && isOwner(incoming().userId)
         && isValidService(incoming())
