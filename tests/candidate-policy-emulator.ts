@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInAnonymously } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, collection, query, where, deleteDoc, updateDoc } from 'firebase/firestore';
 import { initializeApp as adminInit, deleteApp as adminDelete } from 'firebase-admin/app';
 import { getFirestore as adminDb } from 'firebase-admin/firestore';
 const projectId = 'demo-ra-policy';
@@ -30,5 +30,13 @@ try {
  await assert.rejects(getDoc(doc(dbs[3],'users/'+owner)),denied);
  await assert.rejects(getDoc(doc(dbs[3],'notification_events/synthetic')),denied);
  await assert.rejects(setDoc(doc(dbs[3],'notification_events/new'),{userId:owner,type:'test',originId:'test',status:'sent'}),denied);
+ const client = doc(dbs[0],'clients/synthetic');
+ await setDoc(client,{userId:owner,name:'Synthetic client',createdAt:1,updatedAt:1});
+ await updateDoc(client,{name:'Updated synthetic client',updatedAt:2});
+ await assert.rejects(deleteDoc(client),denied);
+ await assert.rejects(deleteDoc(doc(dbs[1],'clients/synthetic')),denied);
+ await assert.rejects(deleteDoc(doc(dbs[2],'clients/synthetic')),denied);
+ assert.equal((await getDoc(client)).data()?.name,'Updated synthetic client');
+ console.log('Synthetic client create/update allowed; hard-delete denied; record preserved');
  console.log('Synthetic owner, other, guest and legacy scheduler policy checks passed');
 } finally { await Promise.all(apps.map(app=>deleteApp(app))); await adminDelete(admin); }
