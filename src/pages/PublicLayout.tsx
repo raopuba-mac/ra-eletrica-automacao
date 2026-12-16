@@ -94,7 +94,6 @@ export default function PublicLayout() {
               <Link to="/portfolio" onClick={closeMenu} className="rounded-lg p-3 hover:bg-sky-950">Portfólio</Link>
               {anchorItems.slice(1).map(item => <a key={item.href} href={item.href} onClick={closeMenu} className="rounded-lg p-3 hover:bg-sky-950">{item.label}</a>)}
               <a href="/#contact" onClick={closeMenu} className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-amber-400 p-3 text-slate-950 hover:bg-amber-300"><Phone className="h-4 w-4" /> Solicitar Orçamento</a>
-              <Link to="/login" onClick={closeMenu} className="mt-2 flex items-center justify-center rounded-xl bg-[#2563EB] p-3 text-white hover:bg-blue-500">Área do Cliente / Login</Link>
             </nav>
           </motion.div>
         </>}
@@ -106,7 +105,7 @@ export default function PublicLayout() {
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-3 text-[11px] xl:flex-nowrap">
           <Link to="/" aria-label="Página inicial"><PublicBrand /></Link>
           <nav aria-label="Navegação do rodapé" className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Link to="/">Início</Link><a href="/#services">Serviços</a><Link to="/portfolio">Portfólio</Link>{anchorItems.slice(1).map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link to="/login" className="font-bold text-sky-300">Área do Cliente / Login</Link>
+            <Link to="/">Início</Link><a href="/#services">Serviços</a><Link to="/portfolio">Portfólio</Link>{anchorItems.slice(1).map(item => <a key={item.href} href={item.href}>{item.label}</a>)}
           </nav>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <a href={'https://wa.me/' + phone} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 whitespace-nowrap"><Phone className="h-3.5 w-3.5 text-sky-300" />{displayPhone}</a>

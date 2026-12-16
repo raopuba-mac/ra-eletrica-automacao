@@ -168,7 +168,7 @@ export default function Home() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {services.map(({ Icon, title, desc, image }, index) => (
             <article key={title} className="group overflow-hidden rounded-xl border border-sky-900/50 bg-[#0a1b30] shadow-md transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-500/80 hover:shadow-[0_0_20px_#2563eb33]">
-              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[16/5] w-full object-cover object-center" />
+              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[4/3] w-full object-cover object-center" />
               <div className="flex items-start gap-2 p-3">
                 <Icon className={'mt-0.5 h-6 w-6 shrink-0 ' + (index === 0 ? 'text-amber-400' : 'text-sky-400')} />
                 <div className="min-w-0 flex-1">

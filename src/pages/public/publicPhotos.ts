@@ -1,11 +1,11 @@
-// Local photographic crops from the approved RA artwork; illustrative, not client project records.
+// Full-resolution photographs approved by RA; illustrative, not client project records.
 export const PUBLIC_PHOTOS = {
-  hero: '/ra-site/hero.webp',
-  eletrica: '/ra-site/eletrica.webp',
-  automacao: '/ra-site/automacao.webp',
-  cftv: '/ra-site/cftv.webp',
-  redes: '/ra-site/redes.webp',
-  projetos: '/ra-site/projetos.webp',
+  hero: '/ra-site/hero.webp?v=2',
+  eletrica: '/ra-site/eletrica.webp?v=2',
+  automacao: '/ra-site/automacao.webp?v=2',
+  cftv: '/ra-site/cftv.webp?v=2',
+  redes: '/ra-site/redes.webp?v=2',
+  projetos: '/ra-site/projetos.webp?v=2',
 };
 export const PUBLIC_EXAMPLES = [
   { title: 'Instalações elétricas', category: 'Instalações Elétricas', image: PUBLIC_PHOTOS.eletrica },
