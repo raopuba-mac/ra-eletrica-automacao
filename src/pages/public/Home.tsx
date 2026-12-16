@@ -9,7 +9,7 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 
 import { motion } from 'motion/react';
-import { Phone, Mail, ArrowRight, Sparkles, Zap, Cpu, Shield } from 'lucide-react';
+import { Phone, ArrowRight, Zap, Cpu, Shield, Network, CheckCircle2, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import perfilImg from './perfil.jpg';
 import SEO from '../../components/SEO';
@@ -87,202 +87,71 @@ export default function Home() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="flex flex-col gap-24 pb-24 bg-grid-slate-100"
-    >
-      <SEO
-        title="RA Elétrica, Automação e Segurança Eletrônica | Soluções Profissionais"
-        description="Serviços especializados de elétrica residencial e industrial, instalação de cercas elétricas, automatizadores, câmeras de segurança (CFTV) e automação em geral comandados por Renan Augusto."
-        keywords="elétrica, automação, segurança eletrônica, cerca elétrica, concertina, CFTV, interfone, instalação elétrica, Renan Augusto, RA"
-        ogType="website"
-      />
-      {/* Hero Section */}
-      <section className="bg-slate-950 text-white mt-[-80px] pt-44 pb-32 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 bg-dot-pattern opacity-10"></div>
-        <div className="absolute top-0 right-0 w-1/3 h-full bg-primary/20 blur-[120px] -z-0"></div>
-
-        <div className="container mx-auto max-w-6xl relative z-10">
-          <div className="flex flex-col items-center text-center">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs md:text-sm font-extrabold tracking-widest uppercase mb-8"
-            >
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              Disponível para Novos Projetos
-            </motion.div>
-
-            <motion.h1
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-6xl md:text-8xl font-black tracking-tighter mb-8 leading-[0.9]"
-            >
-              ELÉTRICA <span className="text-primary">&</span><br/>
-              AUTOMAÇÃO
-            </motion.h1>
-
-            <motion.p
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-lg sm:text-xl md:text-2xl text-slate-200 mb-12 max-w-3xl mx-auto leading-relaxed font-normal"
-            >
-              Soluções inteligentes em segurança eletrônica, controle de acesso e infraestrutura elétrica de alto padrão. Tecnologia a serviço da sua proteção.
-            </motion.p>
-
-            <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center"
-            >
-              <a href="#contact" className={cn(buttonVariants({ size: "lg" }), "bg-primary hover:bg-primary/90 text-white rounded-full px-12 py-8 h-auto text-xl font-black shadow-2xl shadow-primary/40 uppercase tracking-tighter italic")}>
-                Solicitar Visita Técnica
-              </a>
-              <Link to="/portfolio" className={cn(buttonVariants({ size: "lg", variant: "ghost" }), "rounded-full px-12 py-8 h-auto border-2 border-white/20 text-white hover:bg-white/10 hover:border-white/40 text-xl font-black uppercase tracking-tighter italic backdrop-blur-sm")}>
-                Ver Portfólio
-              </Link>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Brands / Trusted by */}
-      <section className="container mx-auto px-4 overflow-hidden -mt-12">
-        <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200 p-8 shadow-xl relative z-20">
-          <p className="text-center text-sm font-extrabold text-slate-500 uppercase tracking-[0.2em] mb-8">Trabalhamos com as Melhores Marcas</p>
-          <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-80 hover:opacity-100 transition-all duration-700">
-            {BRANDS.map(brand => (
-              <span key={brand} className="text-2xl font-black tracking-tighter text-slate-900">{brand}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SOBRE MIM - Refined */}
-      <section id="about" className="container mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-16 items-center">
-          <div className="lg:w-1/2 space-y-8">
-            <div className="relative">
-              <div className="absolute -top-8 -left-8 w-64 h-64 bg-primary/10 rounded-full blur-3xl -z-10"></div>
-              <div className="w-full aspect-square max-w-[500px] rounded-[3rem] overflow-hidden border-8 border-white shadow-2xl relative">
-                 <img
-                   src={perfilImg}
-                   alt={profileName}
-                   className="w-full h-full object-cover"
-                   loading="lazy"
-                 />
-              </div>
-              <div className="mt-6 bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100 max-w-sm lg:absolute lg:-bottom-8 lg:right-0 lg:mt-0 z-10 transition-transform hover:scale-105">
-                 <p className="text-primary font-black uppercase text-xs md:text-sm tracking-widest mb-1.5">Fundador & Técnico Especialista</p>
-                 <h3 className="text-3xl md:text-4xl font-black text-slate-900 italic tracking-tighter uppercase">{profileName}</h3>
-              </div>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white text-slate-900">
+      <SEO title="RA | Elétrica, Automação e Segurança Eletrônica em Piumhi-MG" description="Projetos e soluções em elétrica, automação, segurança eletrônica e redes em Piumhi e região." keywords="elétrica, automação, segurança eletrônica, Piumhi, CFTV, redes" ogType="website" />
+      <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+        <div className="absolute inset-0 bg-dot-pattern opacity-10" aria-hidden="true" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 md:px-10 lg:grid-cols-2 lg:py-24">
+          <div>
+            <p className="mb-6 flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-blue-300"><MapPin className="h-4 w-4" /> Piumhi-MG e região</p>
+            <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">Projetos e Soluções em <span className="text-blue-400">Elétrica, Automação</span> e Segurança Eletrônica</h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">Tecnologia, segurança e organização para sua casa, empresa ou propriedade rural. Do planejamento à execução, uma solução para cada necessidade.</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <a href="#contact" className={cn(buttonVariants({ size: 'lg' }), 'h-auto gap-2 rounded-xl bg-blue-600 px-6 py-4 text-white hover:bg-blue-700')}><Phone className="h-5 w-5" /> WhatsApp / Orçamento</a>
+              <a href="#services" className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-6 py-4 font-bold hover:bg-white/10">Nossos serviços <ArrowRight className="h-4 w-4" /></a>
             </div>
           </div>
-
-          <div className="lg:w-1/2 space-y-8">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 text-slate-700 rounded-full text-xs md:text-sm font-black tracking-widest uppercase mb-2">
-               Trajetória Profissional
-            </div>
-            <h2 className="text-6xl md:text-7xl font-[1000] tracking-tighter text-slate-900 leading-[0.85] uppercase italic">
-              Excelência <br/> <span className="text-primary">em cada detalhe</span>.
-            </h2>
-            <div className="space-y-6 text-slate-700 text-lg sm:text-xl leading-relaxed">
-              <p className="text-xl md:text-2xl font-semibold text-slate-900 border-l-4 border-primary pl-6 py-2 bg-slate-50 rounded-r-xl">
-                "{bio}"
-              </p>
-              <p className="max-w-xl">
-                Minha missão é unir <strong>estética, organização e segurança</strong>, entregando projetos que superam expectativas e garantem a total tranquilidade de quem confia no meu trabalho.
-              </p>
-              <div className="space-y-6 mt-10">
-                {[
-                  { title: "Atendimento Premium", desc: "Cada cliente é tratado como prioridade absoluta, com atenção a cada detalhe." },
-                  { title: "Suporte que Encanta", desc: "Acompanhamento dedicado e humanizado em todas as etapas da obra." },
-                  { title: "Serviço de Confiança", desc: "Garantia validada com excelência técnica e total transparência." },
-                  { title: "Alta Performance", desc: "Durabilidade, sofisticação e tecnologia de ponta em cada entrega." }
-                ].map((item, i) => (
-                  <motion.div
-                    key={item.title}
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                    className="flex gap-4 group"
-                  >
-                    <div className="flex-shrink-0 w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shadow-sm group-hover:bg-primary group-hover:border-primary transition-all duration-300">
-                      <div className="w-2 h-2 rounded-full bg-primary group-hover:bg-white animate-pulse" />
-                    </div>
-                    <div>
-                      <h4 className="text-xl md:text-2xl font-black text-slate-900 uppercase italic tracking-tighter leading-none mb-1.5">
-                        {item.title}
-                      </h4>
-                      <p className="text-slate-600 text-base md:text-lg font-medium leading-relaxed">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-800 shadow-2xl">
+            <img src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&q=85&w=1200" alt="Imagem ilustrativa de trabalho técnico em instalações elétricas" className="aspect-[5/4] w-full object-cover" fetchPriority="high" onError={e => { if (e.currentTarget.src !== new URL(perfilImg, window.location.href).href) e.currentTarget.src = perfilImg; }} />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent p-6 pt-16"><p className="font-bold text-white">RA | Soluções que revolucionam</p><p className="text-sm text-slate-200">Qualidade técnica em cada detalhe</p></div>
           </div>
         </div>
       </section>
-
-      {/* Featured Services Overview */}
-      <section className="bg-slate-900 py-24 text-white overflow-hidden relative">
-        <div className="absolute inset-0 bg-grid-slate-100 opacity-[0.03]"></div>
-
-        {/* Ambient electrical glows in background */}
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none animate-pulse duration-[6000ms]"></div>
-        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none animate-pulse duration-[8000ms]"></div>
-
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="text-center mb-16 space-y-4">
-            <h2 className="text-4xl md:text-5xl font-black tracking-tight">SOLUÇÕES COMPLETAS</h2>
-            <p className="text-slate-300 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">Do projeto à execução, cuidamos de toda a infraestrutura tecnológica do seu imóvel.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { title: "Elétrica", desc: "Instalações de baixa tensão, quadros e manutenção." },
-              { title: "Automação", desc: "Controle por voz, iluminação inteligente e conforto." },
-              { title: "Segurança", desc: "Câmeras 4k, alarmes monitorados e acesso remoto." }
-            ].map((s, idx) => (
-              <div key={idx} className="bg-white/5 border border-white/10 p-10 rounded-[2rem] hover:bg-white/10 transition-all hover:translate-y-[-8px]">
-                <div className="text-primary font-black text-6xl mb-6">0{idx+1}</div>
-                <h3 className="text-2xl md:text-3xl font-black text-white uppercase italic tracking-tighter mb-4">{s.title}</h3>
-                <p className="text-slate-300 text-lg leading-relaxed">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-16 text-center">
-            <Link to="/portfolio" className="text-primary font-bold inline-flex items-center group">
-               Explorar Galeria de Projetos <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
+      <section aria-label="Indicadores" className="bg-slate-900 text-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-9 md:grid-cols-4 md:px-10">
+          {[['+100','Projetos Realizados'],['+50','Clientes Atendidos'],['+10','Anos de Experiência'],['100%','Compromisso e Qualidade']].map(([number,label]) => <div key={label} className="border-l border-blue-400/50 pl-4"><p className="text-3xl font-black text-blue-400 sm:text-4xl">{number}</p><p className="mt-1 text-sm text-slate-200">{label}</p></div>)}
         </div>
       </section>
-
-      {/* Contact Section - Industrial Dark */}
-      <section id="contact" className="container mx-auto px-4 mb-24">
-        <div className="bg-primary rounded-[3rem] p-12 md:p-24 text-white relative overflow-hidden flex flex-col items-center text-center shadow-3xl shadow-primary/30">
-          <div className="absolute top-0 left-0 w-full h-full bg-dot-pattern opacity-20"></div>
-
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            className="relative z-10 max-w-2xl"
-          >
-            <h2 className="text-4xl md:text-7xl font-black tracking-tighter mb-8 leading-[0.9]">VAMOS DAR UM UPGRADE NO SEU PROJETO?</h2>
-            <p className="text-blue-50 text-xl md:text-2xl mb-12 font-medium leading-relaxed">
-              Transforme sua casa ou empresa com o que há de mais moderno em elétrica e segurança. Atendimento rápido via WhatsApp.
-            </p>
-
+      <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 md:px-10">
+        <p className="font-bold uppercase tracking-widest text-blue-700">O que fazemos</p>
+        <h2 className="mt-3 text-3xl font-black tracking-tight md:text-5xl">Soluções completas para seu projeto</h2>
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {Icon: Zap,title:'Instalações Elétricas',desc:'Instalações residenciais e comerciais, quadros elétricos, manutenção e organização.'},
+            {Icon: Cpu,title:'Automação',desc:'Iluminação inteligente, controle de equipamentos, portões e conforto.'},
+            {Icon: Shield,title:'Segurança Eletrônica',desc:'CFTV, cercas elétricas, alarmes e controle de acesso.'},
+            {Icon: Network,title:'Redes e Infraestrutura',desc:'Cabeamento estruturado, Wi-Fi e infraestrutura de comunicação.'}
+          ].map(({Icon,title,desc}) => <article key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-6 transition hover:-translate-y-1 hover:shadow-lg"><Icon className="mb-6 h-9 w-9 text-blue-700" /><h3 className="text-xl font-bold">{title}</h3><p className="mt-3 leading-relaxed text-slate-600">{desc}</p><a href="#contact" className="mt-6 inline-flex items-center gap-2 font-bold text-blue-700">Solicitar orçamento <ArrowRight className="h-4 w-4" /></a></article>)}
+        </div>
+      </section>
+      <section className="bg-slate-100 py-16">
+        <div className="mx-auto max-w-7xl px-5 md:px-10">
+          <p className="font-bold uppercase tracking-widest text-blue-700">Portfólio</p>
+          <h2 className="mt-3 text-3xl font-black md:text-5xl">Obras que Falam por Nós</h2>
+          <p className="mt-4 max-w-2xl text-lg text-slate-600">Conheça os registros de trabalhos publicados pela RA e veja nossas soluções na prática.</p>
+          <Link to="/portfolio" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-6 py-4 font-bold text-white hover:bg-slate-800">Ver portfólio de projetos <ArrowRight className="h-5 w-5" /></Link>
+        </div>
+      </section>
+      <section id="about" className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-20 md:grid-cols-2 md:px-10">
+        <img src={perfilImg} alt={profileName} loading="lazy" className="aspect-square w-full max-w-lg rounded-3xl object-cover shadow-xl" />
+        <div>
+          <p className="font-bold uppercase tracking-widest text-blue-700">Sobre a RA</p>
+          <h2 className="mt-3 text-3xl font-black md:text-5xl">Mais que um serviço, uma parceria de confiança</h2>
+          <p className="mt-5 text-xl font-semibold">{profileName}</p><p className="mt-2 leading-relaxed text-slate-600">{bio}</p>
+          <div className="mt-6 space-y-3">{['Atendimento próximo e transparente','Organização e segurança nas instalações','Soluções adequadas à necessidade de cada cliente','Acompanhamento em todas as etapas'].map(label => <p key={label} className="flex items-center gap-3 font-medium"><CheckCircle2 className="h-5 w-5 shrink-0 text-blue-700" />{label}</p>)}</div>
+        </div>
+      </section>
+      <section className="bg-slate-50 py-12"><div className="mx-auto max-w-7xl px-5 md:px-10">
+        <h2 className="text-2xl font-black">Depoimentos de clientes</h2>
+        <p className="mt-3 text-slate-600">Sua experiência importa. Já foi atendido pela RA? Conte-nos como foi seu atendimento pelo WhatsApp.</p>
+        <a href="#contact" className="mt-4 inline-flex items-center gap-2 font-bold text-blue-700">Fale conosco <ArrowRight className="h-4 w-4" /></a>
+        <p className="mt-10 text-sm font-bold uppercase tracking-widest text-slate-600">Marcas com as quais trabalhamos</p>
+        <div className="mt-5 flex flex-wrap gap-x-10 gap-y-4">{BRANDS.map(brand => <span key={brand} className="text-xl font-black text-slate-800">{brand}</span>)}</div>
+      </div></section>
+      <section id="contact" className="scroll-mt-24 bg-blue-800 px-5 py-16 text-center text-white">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-3xl font-black md:text-5xl">Vamos conversar sobre seu projeto?</h2>
+          <p className="mb-8 mt-4 text-lg text-blue-100">Solicite um orçamento. Atendimento em Piumhi-MG e região.</p>
             <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
               <DialogTrigger
                 render={
@@ -328,7 +197,14 @@ export default function Home() {
                 </form>
               </DialogContent>
             </Dialog>
-          </motion.div>
+          <p className="mt-5"><a className="underline" href={'https://wa.me/' + phone} target="_blank" rel="noopener noreferrer">Conversar diretamente no WhatsApp</a></p>
+        </div>
+      </section>
+      <section aria-label="Informações e navegação" className="bg-slate-950 px-5 py-12 text-slate-300">
+        <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3 md:px-5">
+          <div><img src="/logo.jpg?v=6" alt="RA" className="mb-4 h-16 w-16 rounded-xl object-cover" /><p className="font-bold text-white">RA | {companyName}</p><p className="mt-2">Piumhi-MG e região</p></div>
+          <div className="flex flex-col items-start gap-3"><h2 className="font-bold text-white">Navegação</h2><Link to="/">Início</Link><a href="#services">Serviços</a><Link to="/portfolio">Portfólio</Link><Link to="/login">Acesso profissional</Link></div>
+          <div><h2 className="font-bold text-white">Contato</h2><a className="mt-3 inline-block" href={'https://wa.me/' + phone} target="_blank" rel="noopener noreferrer">WhatsApp</a><p className="mt-3"><a href="#contact">Solicitar orçamento</a></p></div>
         </div>
       </section>
     </motion.div>
