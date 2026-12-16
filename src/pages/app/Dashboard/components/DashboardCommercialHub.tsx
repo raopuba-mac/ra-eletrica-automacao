@@ -182,12 +182,14 @@ export const DashboardCommercialHub: React.FC<DashboardCommercialHubProps> = ({
         <CommercialFunnel metrics={commercialMetrics} activeOrdersCount={activeOrders.length} />
 
         {/* Gemini Commercial Copilot */}
+        <div id="commercial-copilot" className="scroll-mt-4">
         <CommercialCopilotWidget
           leads={pendingLeads}
           quotes={pendingQuotes}
           activeOrders={activeOrders}
           metrics={commercialMetrics}
         />
+        </div>
       </div>
 
       {/* Content Area */}

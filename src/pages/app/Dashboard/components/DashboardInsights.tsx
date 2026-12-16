@@ -28,22 +28,10 @@ export const DashboardInsights: React.FC = () => {
           </Link>
         </div>
 
-        <div className="pt-8 border-t border-slate-100">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-black text-slate-400 tracking-widest uppercase">Performance Mensal</span>
-            <span className="text-[#ca8a04] font-black text-sm">84%</span>
-          </div>
-          <div className="w-full h-2 bg-slate-100 border border-slate-200 rounded-full overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: "84%" }}
-              transition={{ duration: 1, delay: 0.5 }}
-              className="h-full bg-[#EAB308]"
-            />
-          </div>
-          <p className="text-[10px] text-slate-500 mt-4 leading-relaxed uppercase font-bold">
-            Meta de fechar 10 novos contratos este mês. <br/> Falta pouco, Renan!
-          </p>
+        <div className="border-t border-sky-900/50 pt-5">
+          <p className="text-sm font-bold text-slate-200">Relatórios e indicadores</p>
+          <p className="mt-2 text-xs text-slate-400">Acompanhe os pagamentos registrados, orçamentos e ordens concluídas nos módulos correspondentes.</p>
+          <Link to="/app/financial" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-sky-300">Consultar financeiro <ArrowRight className="h-4 w-4"/></Link>
         </div>
       </CardContent>
     </Card>

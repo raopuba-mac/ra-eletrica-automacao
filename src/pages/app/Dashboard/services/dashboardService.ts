@@ -172,15 +172,13 @@ export const dashboardService = {
   ): Unsubscribe {
     const q = query(
       collection(db, 'agenda'),
-      where('userId', '==', userId),
-      orderBy('date', 'asc'),
-      limit(5)
+      where('userId', '==', userId)
     );
     return onSnapshot(
       q,
       (snap) => {
         const data = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as DashboardUpcomingEvent[];
-        onSuccess(data);
+        onSuccess(data.filter(event => Number.isFinite(new Date(event.date).getTime())).sort((a,b)=>new Date(a.date).getTime()-new Date(b.date).getTime()));
       },
       (err) => handleFirestoreError(err, OperationType.GET, 'agenda')
     );

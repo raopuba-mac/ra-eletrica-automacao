@@ -1,5 +1,7 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../components/AuthProvider';
+import { PublicBrand } from './public/PublicSiteVisuals';
+import { DashboardGlobalSearch } from './app/Dashboard/components/DashboardGlobalSearch';
 import { Button } from '../components/ui/button';
 import {
   LayoutDashboard,
@@ -22,14 +24,13 @@ import {
   ChevronRight,
   HardHat,
   Sliders,
-  CircleDollarSign
+  CircleDollarSign,
+  ChartColumn
 } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { db } from '../lib/firebase';
 import { disableNetwork, enableNetwork, collection, query, where, onSnapshot } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'motion/react';
-
-const logoImg = '/logo.jpg?v=6';
 
 const playNotificationChime = () => {
   try {
@@ -66,14 +67,15 @@ const playNotificationChime = () => {
 
 const navItems = [
   { name: 'Dashboard', path: '/app', icon: LayoutDashboard },
-  { name: 'Agenda', path: '/app/agenda', icon: CalendarIcon },
   { name: 'Clientes', path: '/app/clients', icon: Users },
   { name: 'Orçamentos', path: '/app/quotes', icon: FileText },
   { name: 'Ordens de Serviço', path: '/app/orders', icon: Zap },
-  { name: 'Financeiro', path: '/app/financial', icon: CircleDollarSign },
+  { name: 'Agenda', path: '/app/agenda', icon: CalendarIcon },
+  { name: 'Leads', path: '/app/leads', icon: Users },
+  { name: 'Portfólio', path: '/app/portfolio', icon: Image },
   { name: 'Serviços', path: '/app/services', icon: Tags },
-  { name: 'Portfólio Web', path: '/app/portfolio', icon: Image },
-  { name: 'Leads do Site', path: '/app/leads', icon: Users },
+  { name: 'Financeiro', path: '/app/financial', icon: CircleDollarSign },
+  { name: 'Relatórios', path: '/app#relatorios', icon: ChartColumn },
   { name: 'Configurações', path: '/app/settings', icon: Settings },
 ];
 
@@ -88,17 +90,6 @@ export default function DashboardLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [newLeadsCount, setNewLeadsCount] = useState(0);
   const [activeNotification, setActiveNotification] = useState<any | null>(null);
-  const [logoError, setLogoError] = useState(false);
-  const [logoSrc, setLogoSrc] = useState(logoImg);
-
-  const handleLogoError = () => {
-    if (logoSrc === logoImg) {
-      setLogoSrc(`/logo.jpg?t=${Date.now()}`);
-    } else {
-      setLogoError(true);
-    }
-  };
-
   const isFirstRun = useRef(true);
 
   useEffect(() => {
@@ -178,50 +169,20 @@ export default function DashboardLayout() {
     <div className="ra-erp-shell flex h-dvh bg-[#050A18] text-slate-100 overflow-hidden font-sans">
       {/* Desktop Sidebar */}
       <aside className="w-60 bg-[#081526] text-slate-300 flex flex-col hidden lg:flex h-full border-r border-slate-800 relative z-30 shadow-xl shrink-0" aria-label="Navegação Lateral">
-        <div className="p-6 border-b border-slate-800 flex flex-col gap-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-xl border border-blue-500/40 shrink-0 bg-slate-800 flex items-center justify-center font-black italic text-xs text-white">
-              {!logoError ? (
-                <img
-                  src={logoSrc}
-                  alt="RA Logo"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                  onError={handleLogoError}
-                />
-              ) : (
-                <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-1 relative overflow-hidden">
-                  <Zap className="w-5 h-5 text-sky-300 fill-[#EAB308]/20" />
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col">
-              <span className="text-white font-black tracking-tight text-base leading-none">RA ELÉTRICA</span>
-              <span className="text-[10px] text-sky-300 font-extrabold uppercase tracking-widest mt-1 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-                RA ERP 5.0
-              </span>
-            </div>
-          </div>
-
-          <Link to="/" aria-label="Voltar para o site público">
-            <Button variant="secondary" className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white justify-start gap-2 h-10 rounded-xl border border-slate-700 transition-all text-xs font-bold">
-               <ArrowLeft className="w-4 h-4 text-sky-300" />
-               <span>Ver Site Público</span>
-            </Button>
-          </Link>
+        <div className="border-b border-sky-900/40 px-4 py-5">
+          <Link to="/app" aria-label="RA Elétrica e Automação — Dashboard"><PublicBrand /></Link>
         </div>
 
         <div className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin scrollbar-thumb-slate-800">
-          <nav className="flex flex-col gap-1.5" aria-label="Principal">
+          <nav className="flex flex-col gap-1" aria-label="Principal">
             {navItems.map(item => {
-              const isActive = location.pathname === item.path;
+              const isActive = item.path === '/app#relatorios' ? isRootApp && location.hash === '#relatorios' : location.pathname === item.path && (item.path !== '/app' || location.hash !== '#relatorios');
               const Icon = item.icon;
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl transition-all duration-200 group font-bold text-sm ${
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group font-bold text-sm ${
                     isActive
                       ? 'bg-blue-600 text-white font-black shadow-md shadow-blue-500/20 scale-[1.01]'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
@@ -247,13 +208,13 @@ export default function DashboardLayout() {
         <div className="p-4 border-t border-slate-800 bg-slate-950/60 backdrop-blur-sm flex flex-col gap-3">
           <div className="flex items-center gap-3 p-2.5 bg-slate-800/80 rounded-xl border border-slate-700/80">
             <div className="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-sky-300 font-black text-sm">
-              {user?.email?.charAt(0).toUpperCase() || 'R'}
+              {user?.displayName?.charAt(0).toUpperCase() || 'R'}
             </div>
             <div className="truncate flex-1">
-              <p className="text-white font-bold text-xs truncate uppercase">{user?.displayName || 'Técnico RA'}</p>
+              <p className="text-white font-bold text-xs truncate">{user?.displayName || 'Renan Augusto'}</p>
               <div className="flex items-center gap-1.5 text-sky-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span className="text-[9px] font-bold tracking-wider uppercase">ADMINISTRADOR</span>
+                <span className="text-[10px] font-semibold">Administrador</span>
               </div>
             </div>
           </div>
@@ -268,50 +229,12 @@ export default function DashboardLayout() {
       <div className="flex-1 flex flex-col h-full relative overflow-hidden bg-slate-100">
 
         {/* Top Header Bar */}
-        <header className="bg-[#081526]/95 backdrop-blur-xl border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl overflow-hidden shadow-md border border-blue-500 shrink-0 bg-slate-900 flex items-center justify-center font-black italic text-[10px] text-white">
-              {!logoError ? (
-                <img
-                  src={logoSrc}
-                  alt="RA Logo"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                  onError={handleLogoError}
-                />
-              ) : (
-                <Zap className="w-5 h-5 text-sky-300 fill-[#EAB308]/20" />
-              )}
-            </div>
-            <div>
-              <span className="font-black text-slate-900 tracking-tight text-base md:text-lg block leading-none">
-                {'Olá, ' + (user?.displayName?.trim().split(/\s+/)[0] || 'Renan') + '!'}
-              </span>
-              <span className="text-[10px] font-black text-sky-300 uppercase tracking-wider flex items-center gap-1 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-                Gestão que Impulsiona
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link to="/app/leads" aria-label={newLeadsCount + ' novos leads'} className="relative rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><Bell className="h-5 w-5" />{newLeadsCount > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{newLeadsCount}</span>}</Link>
-            <Link to="/" className="hidden sm:inline-flex">
-              <Button size="sm" variant="outline" className="border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs h-9 px-3">
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5 text-sky-300" />
-                Ver Site
-              </Button>
-            </Link>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-xl h-9 w-9 border border-slate-200"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Abrir Menu"
-            >
-              {isMobileMenuOpen ? <X className="w-5 h-5 text-sky-300" /> : <Menu className="w-5 h-5 text-slate-700" />}
-            </Button>
+        <header className="relative z-40 flex min-h-[62px] items-center justify-between gap-3 border-b border-sky-900/50 bg-[#081526] px-3 py-2 sm:px-5">
+          <DashboardGlobalSearch key={user?.uid || 'guest'} userId={user?.uid} />
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/app/leads" aria-label={newLeadsCount + ' novos leads'} className="relative rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><Bell className="h-5 w-5"/>{newLeadsCount > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{newLeadsCount}</span>}</Link>
+            <Link to="/" aria-label="Ver site público" title="Ver site público" className="inline-flex items-center gap-2 rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><ExternalLink className="h-4 w-4"/><span className="hidden text-xs font-bold sm:inline">Ver Site</span></Link>
+            <Button variant="ghost" size="icon" className="rounded-xl border border-sky-900 text-sky-300 lg:hidden" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Abrir Menu">{isMobileMenuOpen ? <X className="h-5 w-5"/> : <Menu className="h-5 w-5"/>}</Button>
           </div>
         </header>
 
@@ -372,91 +295,8 @@ export default function DashboardLayout() {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-8 pb-32 scroll-smooth" id="main-content">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-24 lg:pb-6 scroll-smooth" id="main-content">
           <div className="max-w-[1500px] mx-auto flex flex-col gap-6">
-
-            {/* Painel com Botões Operacionais Gigantes para a Rota Raiz (/app) */}
-            {isRootApp && (
-              <motion.section
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="order-2 space-y-3.5 mb-6"
-              >
-                {/* Botões Operacionais Gigantes Lado a Lado */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* [📝 NOVA O.S. / Gerar Relatório] Em destaque Amarelo Elétrico (#EAB308) */}
-                  <Link
-                    to="/app/orders"
-                    className="group bg-blue-600 hover:bg-blue-500 text-white p-5 md:p-6 rounded-2xl shadow-md border border-[#ca8a04]/30 transition-all transform active:scale-[0.98] flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-slate-950 text-sky-300 flex items-center justify-center shrink-0 shadow-md">
-                        <FilePlus className="w-6 h-6" />
-                      </div>
-                      <div className="text-left">
-                        <div className="text-[10px] font-black uppercase tracking-widest text-slate-900/80">EM CAMPO</div>
-                        <div className="text-base md:text-lg font-black leading-tight tracking-tight uppercase">
-                          📝 NOVA O.S.
-                        </div>
-                        <div className="text-xs font-bold text-slate-900/90">
-                          Gerar Relatório Técnico
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-6 h-6 text-white group-hover:translate-x-1 transition-transform" />
-                  </Link>
-
-                  {/* [💰 ORÇAMENTO / Proposta Comercial] Em Destaque Claro com Borda Amarela */}
-                  <Link
-                    to="/app/quotes"
-                    className="group bg-white hover:bg-slate-50 text-slate-900 p-5 md:p-6 rounded-2xl shadow-md border-2 border-blue-500 transition-all transform active:scale-[0.98] flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-blue-500/40 text-sky-300 flex items-center justify-center shrink-0 shadow-sm">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                      <div className="text-left">
-                        <div className="text-[10px] font-black uppercase tracking-widest text-sky-300">COMERCIAL</div>
-                        <div className="text-base md:text-lg font-black leading-tight tracking-tight uppercase text-slate-900">
-                          💰 ORÇAMENTO
-                        </div>
-                        <div className="text-xs font-bold text-slate-500">
-                          Proposta Comercial Rápida
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-6 h-6 text-sky-300 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                </div>
-
-                {/* Botões de Linha Logo Abaixo */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* [👤 Cadastrar Novo Cliente Rápido] */}
-                  <Link
-                    to="/app/clients"
-                    className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-blue-500 p-3.5 rounded-xl flex items-center justify-between font-extrabold text-xs sm:text-sm transition-all group shadow-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <UserPlus className="w-4 h-4 text-sky-300" />
-                      <span>👤 Cadastrar Novo Cliente Rápido</span>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 transition-all" />
-                  </Link>
-
-                  {/* [📅 Agenda de Instalações e Obras] */}
-                  <Link
-                    to="/app/agenda"
-                    className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-blue-500 p-3.5 rounded-xl flex items-center justify-between font-extrabold text-xs sm:text-sm transition-all group shadow-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <CalendarIcon className="w-4 h-4 text-sky-300" />
-                      <span>📅 Agenda de Instalações e Obras</span>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 transition-all" />
-                  </Link>
-                </div>
-              </motion.section>
-            )}
 
             {/* Sub-Páginas do Firebase carregando através de Outlet */}
             <AnimatePresence mode="wait">
@@ -548,19 +388,7 @@ export default function DashboardLayout() {
               className="fixed inset-0 bg-white text-slate-900 z-50 lg:hidden flex flex-col"
             >
               <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl overflow-hidden shadow-md border border-blue-500 shrink-0 bg-slate-900 flex items-center justify-center font-black italic text-[10px] text-white">
-                    {!logoError ? (
-                      <img src={logoSrc} alt="RA Logo" className="w-full h-full object-cover" onError={handleLogoError} />
-                    ) : (
-                      <Zap className="w-5 h-5 text-sky-300 fill-[#EAB308]/20" />
-                    )}
-                  </div>
-                  <div>
-                    <span className="font-black text-slate-900 tracking-tight text-base block leading-none">RA ELÉTRICA</span>
-                    <span className="text-[10px] text-sky-300 font-extrabold uppercase">Menu de Navegação</span>
-                  </div>
-                </div>
+                <Link to="/app" onClick={() => setIsMobileMenuOpen(false)}><PublicBrand /></Link>
                 <Button variant="ghost" size="icon" className="text-slate-500 hover:text-slate-900 rounded-xl" onClick={() => setIsMobileMenuOpen(false)}>
                   <X className="w-6 h-6 text-sky-300" />
                 </Button>
@@ -577,7 +405,7 @@ export default function DashboardLayout() {
                 <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2 py-1">TODAS AS PÁGINAS</div>
 
                 {navItems.map(item => {
-                  const isActive = location.pathname === item.path;
+                  const isActive = item.path === '/app#relatorios' ? isRootApp && location.hash === '#relatorios' : location.pathname === item.path && (item.path !== '/app' || location.hash !== '#relatorios');
                   const Icon = item.icon;
                   return (
                     <Link
