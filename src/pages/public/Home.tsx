@@ -134,7 +134,12 @@ export default function Home() {
 
       <section id="inicio" className="relative isolate overflow-hidden border-b border-sky-900/40 bg-[#050a18]">
         <div className="mx-auto grid max-w-[1500px] items-stretch px-4 sm:px-7 lg:grid-cols-[42%_58%]">
-          <div className="relative z-10 flex flex-col justify-center py-7 lg:py-9">
+          <div className="relative isolate z-10 flex min-w-0 flex-col justify-center py-7 lg:py-9">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 h-[280px] -translate-y-1/2 bg-[radial-gradient(ellipse_at_30%_35%,rgba(14,165,233,0.16),transparent_70%)]" />
+            <div className="mb-5 inline-flex max-w-full items-center gap-2 self-start rounded-full border border-sky-400/25 bg-sky-500/10 px-3.5 py-1.5 text-xs font-medium uppercase leading-snug tracking-wider text-sky-300 backdrop-blur-sm">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)] animate-pulse motion-reduce:animate-none" />
+              <span>ENGENHARIA &amp; TECNOLOGIA • PIUMHI-MG E REGIÃO</span>
+            </div>
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[.24em] text-slate-400">Projetos e soluções em</p>
             <h1 className="text-[clamp(1.75rem,2.65vw,3.1rem)] font-black uppercase leading-tight text-white">
               Elétrica, Automação<br /> e <span className="text-sky-400">Segurança Eletrônica</span>
@@ -150,16 +155,30 @@ export default function Home() {
           </div>
           <div className="relative isolate h-full w-full min-h-[420px] overflow-hidden rounded-xl lg:min-h-[480px] lg:rounded-none">
             <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center opacity-100" eager />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-[#050a18]/40 to-transparent" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#050A18] via-[#050A18]/65 to-transparent lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[36%] lg:bg-gradient-to-r" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050A18]/65 via-[#050A18]/20 to-transparent" />
             <div className="relative z-10 flex h-full min-h-[420px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[480px]">
               <aside aria-label="Nossos diferenciais" className="w-full max-w-[220px] space-y-3 rounded-xl border border-sky-900/70 bg-[#050a18]/90 p-4 shadow-xl backdrop-blur-sm">
                 {benefits.map(({ Icon, label }) => <div key={label} className="flex items-center gap-3 text-xs font-semibold leading-snug text-slate-100"><Icon className="h-7 w-7 shrink-0 text-sky-400" />{label}</div>)}
               </aside>
-              <div className="max-w-full self-end rounded-xl border border-amber-400/30 bg-[#050A18]/65 px-4 py-2.5 text-left font-sans backdrop-blur-md">
-                <p>
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-sky-400">SOLUÇÕES QUE</span>
-                  <span className="mt-0.5 block bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-lg font-extrabold leading-tight text-transparent sm:text-xl">REVOLUCIONAM</span>
-                </p>
+              <div className="flex max-w-full items-center gap-2 self-end text-left font-sans sm:gap-3">
+                <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" className="h-10 w-10 shrink-0 overflow-visible drop-shadow-[0_0_10px_rgba(56,189,248,0.65)] sm:h-14 sm:w-14">
+                  <g stroke="#38bdf8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 24h10l8-9h8M4 42h10l7-9M35 50h9l8-12h8M43 22h9l8-8" />
+                    <circle cx="4" cy="24" r="2.7" fill="#7dd3fc" />
+                    <circle cx="4" cy="42" r="2.7" fill="#7dd3fc" />
+                    <circle cx="60" cy="14" r="2.7" fill="#7dd3fc" />
+                    <circle cx="60" cy="38" r="2.7" fill="#7dd3fc" />
+                  </g>
+                  <path d="M36 4 17 34h15l-5 26 22-33H34l2-23Z" fill="#fbbf24" fillOpacity="0.24" stroke="#fcd34d" strokeWidth="2.5" strokeLinejoin="round" className="drop-shadow-[0_0_7px_rgba(251,191,36,0.85)]" />
+                </svg>
+                <div className="min-w-0">
+                  <p>
+                    <span className="block text-[11px] font-bold uppercase tracking-[0.3em] text-sky-300 drop-shadow-[0_0_10px_rgba(56,189,248,0.6)]">SOLUÇÕES QUE</span>
+                    <span className="block bg-gradient-to-r from-amber-100 via-amber-300 to-yellow-500 bg-clip-text text-2xl font-black leading-tight tracking-wide text-transparent drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] max-[374px]:text-lg sm:text-3xl">REVOLUCIONAM</span>
+                  </p>
+                  <div aria-hidden="true" className="mt-1.5 h-[2px] w-full bg-gradient-to-r from-sky-400 via-amber-300 to-amber-500 shadow-[0_0_12px_rgba(251,191,36,0.7)]" />
+                </div>
               </div>
             </div>
           </div>
