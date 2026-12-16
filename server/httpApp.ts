@@ -9,6 +9,7 @@ app.set('trust proxy', 1);
 
 // Public lead endpoint: strict JSON size cap before the general API parser.
 app.use('/api/public/leads', express.json({ limit: '12kb' }));
+app.use('/api/public/testimonials', express.json({ limit: '8kb' }));
 app.use(express.json({ limit: '1mb' }));
 
 // Restrict browser access to known origins. Additional preview origins must be

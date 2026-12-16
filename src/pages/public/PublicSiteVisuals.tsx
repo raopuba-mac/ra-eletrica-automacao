@@ -29,12 +29,16 @@ interface SafePublicImageProps {
   className?: string;
   eager?: boolean;
   fallbackLabel?: string;
+  fallbackSrc?: string;
 }
 
-export function SafePublicImage({ src, alt, className = '', eager = false, fallbackLabel = 'Imagem indisponível' }: SafePublicImageProps) {
+export function SafePublicImage({ src, alt, className = '', eager = false, fallbackLabel = 'Imagem indisponível', fallbackSrc }: SafePublicImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  if (!src || failedSrc === src) {
+  const candidate = src && failedSrc !== src ? src : fallbackSrc && failedSrc !== fallbackSrc ? fallbackSrc : null;
+  const [fallbackFailed, setFallbackFailed] = useState<string | null>(null);
+  const current = candidate === fallbackFailed ? null : candidate;
+  if (!current) {
     return <div role="img" aria-label={alt + ' — ' + fallbackLabel} className={className + ' flex items-center justify-center bg-[#0b1b30] text-slate-400'}><span className="flex flex-col items-center gap-1 px-2 text-center text-[10px]"><ImageOff className="h-5 w-5" aria-hidden="true" />{fallbackLabel}</span></div>;
   }
-  return <img src={src} alt={alt} className={className} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" onError={() => setFailedSrc(src)} />;
+  return <img src={current} alt={current === fallbackSrc ? 'Imagem ilustrativa — ' + alt : alt} className={className} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" onError={() => current === fallbackSrc ? setFallbackFailed(current) : setFailedSrc(current)} />;
 }

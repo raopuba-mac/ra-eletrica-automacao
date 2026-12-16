@@ -14,6 +14,8 @@ import SEO from '../../components/SEO';
 import { publicMediaUrl } from './PortfolioPage';
 import { isVideoMedia } from '../../services/storage/mediaAccess';
 import { PublicBrand, SafePublicImage } from './PublicSiteVisuals';
+import { PUBLIC_PHOTOS, PUBLIC_EXAMPLES, illustrativePhoto } from './publicPhotos';
+import { TestimonialForm } from './TestimonialForm';
 
 export default function Home() {
   const [phone, setPhone] = useState('5534992609206');
@@ -95,11 +97,11 @@ export default function Home() {
   };
 
   const services = [
-    { Icon: Zap, title: 'Instalações Elétricas', desc: 'Residenciais, comerciais e industriais. Quadros, circuitos, padrões e adequações.', image: '/ra-site/eletrica.webp' },
-    { Icon: House, title: 'Automação', desc: 'Controle de iluminação, climatização, portões e muito mais.', image: '/ra-site/automacao.webp' },
-    { Icon: Shield, title: 'Segurança Eletrônica', desc: 'CFTV, cerca elétrica, concertina e controle de acesso.', image: '/ra-site/cftv.webp' },
-    { Icon: Network, title: 'Redes e Infraestrutura', desc: 'Roteadores, Wi-Fi, cabeamento estruturado e VDI.', image: '/ra-site/redes.webp' },
-    { Icon: FileText, title: 'Projetos e Consultoria', desc: 'Soluções técnicas conforme as necessidades de cada projeto.', image: '/ra-site/projetos.webp' },
+    { Icon: Zap, title: 'Instalações Elétricas', desc: 'Residenciais, comerciais e industriais. Quadros, circuitos, padrões e adequações.', image: PUBLIC_PHOTOS.eletrica },
+    { Icon: House, title: 'Automação', desc: 'Controle de iluminação, climatização, portões e muito mais.', image: PUBLIC_PHOTOS.automacao },
+    { Icon: Shield, title: 'Segurança Eletrônica', desc: 'CFTV, cerca elétrica, concertina e controle de acesso.', image: PUBLIC_PHOTOS.cftv },
+    { Icon: Network, title: 'Redes e Infraestrutura', desc: 'Roteadores, Wi-Fi, cabeamento estruturado e VDI.', image: PUBLIC_PHOTOS.redes },
+    { Icon: FileText, title: 'Projetos e Consultoria', desc: 'Soluções técnicas conforme as necessidades de cada projeto.', image: PUBLIC_PHOTOS.projetos },
   ];
   const heroServices = [
     { Icon: Zap, label: 'Instalações Elétricas', gold: true },
@@ -144,7 +146,7 @@ export default function Home() {
             </div>
           </div>
           <div className="relative isolate min-h-[300px] overflow-hidden rounded-xl lg:-ml-8 lg:min-h-[335px] lg:rounded-none">
-            <SafePublicImage src="/ra-site/hero.webp" alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa da referência aprovada" className="absolute inset-0 h-full w-full object-cover object-center" eager />
+            <SafePublicImage src={PUBLIC_PHOTOS.hero} fallbackSrc="/ra-site/hero.webp" alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center" eager />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#050a18]/80 via-[#050a18]/10 to-[#050a18]/20 lg:from-[#050a18]" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#050a18]/70 via-transparent to-transparent" />
             <div className="relative z-10 flex min-h-[300px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[335px]">
@@ -164,7 +166,7 @@ export default function Home() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {services.map(({ Icon, title, desc, image }, index) => (
             <article key={title} className="group overflow-hidden rounded-xl border border-sky-900/50 bg-[#0a1b30] shadow-md transition hover:border-sky-500/80">
-              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[16/5] w-full object-cover" />
+              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[16/7] w-full object-cover object-center" />
               <div className="flex items-start gap-2 p-3">
                 <Icon className={'mt-0.5 h-6 w-6 shrink-0 ' + (index === 0 ? 'text-amber-400' : 'text-sky-400')} />
                 <div className="min-w-0 flex-1">
@@ -198,9 +200,9 @@ export default function Home() {
           </div>
           <p className="mt-1 text-xs text-slate-400">Confira os trabalhos publicados em nosso portfólio.</p>
           <div className="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-            {projects.map(project => <Link key={project.id} to="/portfolio" className="group min-w-0 overflow-hidden rounded-lg bg-[#0b1b30]"><SafePublicImage src={project.image} alt={project.title} className="aspect-[4/3] w-full object-cover" fallbackLabel="Foto indisponível" /><div className="p-2"><p className="text-xs font-bold text-white">{project.title}</p><p className="text-[11px] text-slate-400">{project.category}</p></div></Link>)}
+            {projects.map(project => <Link key={project.id} to="/portfolio" className="group min-w-0 overflow-hidden rounded-lg bg-[#0b1b30]"><SafePublicImage src={project.image} alt={project.title} className="aspect-[4/3] w-full object-cover" fallbackSrc={illustrativePhoto(project.category)} fallbackLabel="Foto do projeto indisponível" /><div className="p-2"><p className="text-xs font-bold text-white">{project.title}</p><p className="text-[11px] text-slate-400">{project.category}</p></div></Link>)}
           </div>
-          {projects.length === 0 && <Link to="/portfolio" className="mt-3 block rounded-xl border border-sky-900/60 bg-[#0b1b30] p-4 text-sm text-sky-300">Explore nossa galeria completa <ArrowRight className="ml-1 inline h-4 w-4" /></Link>}
+          {projects.length === 0 && <><p className="mb-2 mt-3 text-[11px] text-slate-400">Inspirações de serviços — imagens ilustrativas, não obras executadas pela RA.</p><div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">{PUBLIC_EXAMPLES.map(item => <Link to="/portfolio" key={item.category} className="overflow-hidden rounded-lg border border-sky-900/50 bg-[#0b1b30]"><SafePublicImage src={item.image} alt={'Imagem ilustrativa: ' + item.title} className="aspect-[4/3] w-full object-cover" /><p className="p-2 text-xs font-bold">{item.title}</p></Link>)}</div></>}
         </section>
 
         <section id="about" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
@@ -218,7 +220,7 @@ export default function Home() {
           <div className="mt-3 rounded-xl border border-sky-900/50 bg-[#0b1b30] p-4 text-center">
             <p className="text-xs leading-relaxed text-slate-300">Já foi atendido pela RA? Compartilhe sua experiência conosco.</p>
             <div className="mt-3 flex justify-center gap-1 text-amber-400" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <Star key={n} className="h-4 w-4" />)}</div>
-            <a className="mt-3 inline-block text-xs font-bold text-sky-300" href={'https://wa.me/' + phone} target="_blank" rel="noopener noreferrer">Enviar depoimento</a>
+            <TestimonialForm />
           </div>
         </section>
       </div>
