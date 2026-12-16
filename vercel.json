@@ -12,9 +12,28 @@
       "destination": "/api/index.ts"
     },
     {
-      "source": "/((?!api/|ra-site/).*)",
+      "source": "/((?!api/|ra-site/|robots\\.txt$|sitemap\\.xml$).*)",
       "destination": "/index.html"
     }
   ],
-  "buildCommand": "npm run lint && npm run build"
+  "buildCommand": "npm run lint && npm run build",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
 }

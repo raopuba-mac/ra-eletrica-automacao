@@ -405,7 +405,7 @@ export default function PortfolioPage() {
   const examples = PUBLIC_EXAMPLES.filter(p => filter === 'Todos' || p.category === filter);
   return (
     <motion.div initial={reduceMotion ? false : {opacity:0}} animate={{opacity:1}} className="min-h-[75vh] bg-[#050a18] pb-12 text-slate-100">
-      <SEO title="Portfólio de Projetos | RA Elétrica e Automação" description="Conheça nossos projetos publicados de elétrica, automação, segurança eletrônica e redes." keywords="portfólio, elétrica, automação, CFTV, Piumhi" ogType="website" />
+      <SEO title="Portfólio de Projetos | RA Elétrica e Automação" description="Conheça nossos projetos publicados de elétrica, automação, segurança eletrônica e redes." canonicalUrl="https://ra-eletrica.com.br/portfolio" keywords="portfólio, elétrica, automação, CFTV, Piumhi" ogType="website" />
       <section className="relative isolate overflow-hidden border-b border-sky-900/50 bg-[#0b1120]">
         <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência iluminada — imagem ilustrativa" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" eager />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#050a18] via-[#050a18]/80 to-transparent"/>

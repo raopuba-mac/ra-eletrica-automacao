@@ -129,7 +129,7 @@ export default function Home() {
 
   return (
     <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="bg-[#050a18] text-slate-100">
-      <SEO title="RA | Elétrica, Automação e Segurança Eletrônica em Piumhi-MG" description="Projetos e soluções em elétrica, automação, segurança eletrônica e redes em Piumhi e região." keywords="elétrica, automação, segurança eletrônica, Piumhi, CFTV, redes" ogType="website" />
+      <SEO title="RA | Elétrica, Automação e Segurança Eletrônica em Piumhi-MG" description="Projetos e instalações elétricas, automação residencial, câmeras CFTV e redes em Piumhi-MG e região. Solicite seu orçamento com a RA Elétrica." canonicalUrl="https://ra-eletrica.com.br/" keywords="elétrica, automação, segurança eletrônica, Piumhi, CFTV, redes" ogType="website" />
 
       <section id="inicio" className="relative isolate overflow-hidden border-b border-sky-900/40 bg-[#050a18]">
         <div className="mx-auto grid max-w-[1500px] items-stretch px-4 sm:px-7 lg:grid-cols-[42%_58%]">
@@ -148,19 +148,17 @@ export default function Home() {
             </div>
           </div>
           <div className="relative isolate min-h-[300px] overflow-hidden rounded-xl lg:-ml-8 lg:min-h-[335px] lg:rounded-none">
-            <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center" eager />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#050a18]/80 via-[#050a18]/10 to-[#050a18]/20 lg:from-[#050a18]" />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#050a18]/70 via-transparent to-transparent" />
-            <div className="relative z-10 flex min-h-[300px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[335px]">
+            <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center opacity-100" eager />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-[#050a18]/40 to-transparent" />
+            <div className="relative z-10 flex h-full min-h-[300px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[335px]">
               <aside aria-label="Nossos diferenciais" className="w-full max-w-[220px] space-y-3 rounded-xl border border-sky-900/70 bg-[#050a18]/90 p-4 shadow-xl backdrop-blur-sm">
                 {benefits.map(({ Icon, label }) => <div key={label} className="flex items-center gap-3 text-xs font-semibold leading-snug text-slate-100"><Icon className="h-7 w-7 shrink-0 text-sky-400" />{label}</div>)}
               </aside>
-              <div className="max-w-full self-end rounded-2xl border border-amber-400/30 bg-[#050A18]/70 px-6 py-4 text-left font-sans backdrop-blur-md shadow-[0_0_30px_rgba(245,158,11,0.18)]">
+              <div className="max-w-full self-end rounded-xl border border-amber-400/30 bg-[#050A18]/65 px-4 py-2.5 text-left font-sans backdrop-blur-md">
                 <p>
-                  <span className="block text-xs font-bold uppercase tracking-[0.28em] text-sky-400">SOLUÇÕES QUE</span>
-                  <span className="mt-1 block bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-2xl font-extrabold leading-tight tracking-tight text-transparent sm:text-3xl">REVOLUCIONAM</span>
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.25em] text-sky-400">SOLUÇÕES QUE</span>
+                  <span className="mt-0.5 block bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-lg font-extrabold leading-tight text-transparent sm:text-xl">REVOLUCIONAM</span>
                 </p>
-                <div aria-hidden="true" className="mt-2 h-[2px] w-16 rounded-full bg-gradient-to-r from-sky-400 to-amber-400" />
               </div>
             </div>
           </div>
