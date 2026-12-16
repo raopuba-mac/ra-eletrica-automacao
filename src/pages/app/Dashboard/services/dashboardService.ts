@@ -14,6 +14,7 @@ import {
   DashboardClient,
   DashboardUpcomingEvent,
   DashboardFinishedOrder,
+  DashboardOrderItem,
   QuickIntakeFormData,
 } from '../types/dashboard.types';
 import { format } from 'date-fns';
@@ -36,12 +37,12 @@ export const dashboardService = {
 
   subscribeToOrdersCount(
     userId: string,
-    onSuccess: (count: number) => void
+    onSuccess: (count: number, orders: DashboardOrderItem[]) => void
   ): Unsubscribe {
     const q = query(collection(db, 'serviceOrders'), where('userId', '==', userId));
     return onSnapshot(
       q,
-      (snap) => onSuccess(snap.size),
+      (snap) => onSuccess(snap.size, snap.docs.map(d => ({ id: d.id, ...d.data() }) as DashboardOrderItem)),
       (err) => handleFirestoreError(err, OperationType.GET, 'serviceOrders')
     );
   },

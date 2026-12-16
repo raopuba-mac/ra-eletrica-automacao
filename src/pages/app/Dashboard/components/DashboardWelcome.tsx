@@ -2,14 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Users, Zap } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
+import { useAuth } from '../../../../components/AuthProvider';
 import { PageHeader } from '../../../../components/PageHeader';
 
 export const DashboardWelcome: React.FC = () => {
+  const { user } = useAuth();
   return (
     <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <PageHeader
-        title="Painel de Controle"
-        description="Central de comando da RA | Elétrica & Automação."
+        title={'Olá, ' + (user?.displayName?.trim().split(/\s+/)[0] || 'Renan') + '!'}
+        description="Vamos em frente. Aqui está o resumo do seu negócio hoje."
       />
       <div className="flex gap-2">
         <Link to="/app/leads" className="hidden sm:block">

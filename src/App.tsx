@@ -55,6 +55,7 @@ export default function App() {
           <Route path="clients" element={<Suspense fallback={<AdminPageLoader />}><Clients /></Suspense>} />
           <Route path="quotes" element={<Suspense fallback={<AdminPageLoader />}><Quotes /></Suspense>} />
           <Route path="orders" element={<Suspense fallback={<AdminPageLoader />}><ServiceOrders /></Suspense>} />
+          <Route path="schedule" element={<Navigate to="/app/agenda" replace />} />
           <Route path="agenda" element={<Suspense fallback={<AdminPageLoader />}><Agenda /></Suspense>} />
           <Route path="portfolio" element={<Suspense fallback={<AdminPageLoader />}><PortfolioAdmin /></Suspense>} />
           <Route path="services" element={<Suspense fallback={<AdminPageLoader />}><ServicesAdmin /></Suspense>} />

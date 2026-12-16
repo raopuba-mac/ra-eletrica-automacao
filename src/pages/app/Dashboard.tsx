@@ -1,4 +1,5 @@
 import React from 'react';
+import { DashboardPremiumOverview } from './Dashboard/components/DashboardPremiumOverview';
 import { useDashboard } from './Dashboard/hooks/useDashboard';
 import { DashboardWelcome } from './Dashboard/components/DashboardWelcome';
 import { DashboardPwaGuide } from './Dashboard/components/DashboardPwaGuide';
@@ -20,6 +21,8 @@ export function Dashboard() {
     clients,
     allLeads,
     allQuotes,
+    allOrders,
+    user,
     pendingLeads,
     pendingQuotesList,
     activeOrdersList,
@@ -47,6 +50,7 @@ export function Dashboard() {
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
       {/* Welcome & Quick Action Header */}
       <DashboardWelcome />
+      <DashboardPremiumOverview stats={stats} quotes={allQuotes} orders={allOrders} clients={clients} userId={user?.uid} />
 
       {/* PWA Mobile Installation Guide */}
       <DashboardPwaGuide
@@ -72,6 +76,7 @@ export function Dashboard() {
       />
 
       {/* Central de Atendimento & Inteligência Comercial */}
+      <section id="commercial-hub" className="scroll-mt-4">
       <DashboardCommercialHub
         commercialMetrics={commercialMetrics}
         pendingLeads={pendingLeads}
@@ -83,6 +88,7 @@ export function Dashboard() {
         onUpdateLeadStatus={handleUpdateLeadStatus}
         onConvertLead={handleConvertLeadToClient}
       />
+      </section>
 
       {/* Prominent Lead Banner */}
       <DashboardLeadAlert leadsCount={stats.leads} />

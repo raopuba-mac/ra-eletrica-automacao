@@ -31,6 +31,7 @@ export function useDashboard() {
   const [clients, setClients] = useState<DashboardClient[]>([]);
   const [allLeads, setAllLeads] = useState<DashboardLeadItem[]>([]);
   const [allQuotes, setAllQuotes] = useState<DashboardQuoteItem[]>([]);
+  const [allOrders, setAllOrders] = useState<DashboardOrderItem[]>([]);
   const [activeOrdersList, setActiveOrdersList] = useState<DashboardOrderItem[]>([]);
 
   // PWA & Quick Intake Mobile States
@@ -72,7 +73,8 @@ export function useDashboard() {
 
     const unsubOrdersCount = dashboardService.subscribeToOrdersCount(
       user.uid,
-      (count) => {
+      (count, orders) => {
+        setAllOrders(orders);
         setStats((s) => ({ ...s, orders: count }));
       }
     );
@@ -241,6 +243,7 @@ export function useDashboard() {
     clients,
     allLeads,
     allQuotes,
+    allOrders,
     pendingLeads,
     pendingQuotesList,
     activeOrdersList,
