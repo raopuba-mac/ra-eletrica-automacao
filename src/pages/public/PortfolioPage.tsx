@@ -36,7 +36,7 @@ interface Portfolio {
 
 // Private references are never loaded directly by anonymous visitors.
 // The API rechecks project visibility and ownership before issuing a short-lived URL.
-function publicMediaUrl(value: unknown, itemId: string, slot: string): string | null {
+export function publicMediaUrl(value: unknown, itemId: string, slot: string): string | null {
   if (typeof value !== 'string' || !value) return null;
   if (!isPrivateMedia(value)) return value;
   try {
