@@ -34,6 +34,7 @@ export default function Clients() {
     handleOpenCreateDialog,
     handleEdit,
     handleSubmit,
+    isSaving,
     toggleExpandHistory,
   } = useClients();
 
@@ -67,7 +68,7 @@ export default function Clients() {
                   {editingId ? 'Editar Cliente' : 'Cadastrar Cliente'}
                 </DialogTitle>
               </DialogHeader>
-              <ClientForm
+              <ClientForm isSaving={isSaving}
                 form={form}
                 setForm={setForm}
                 onSubmit={handleSubmit}

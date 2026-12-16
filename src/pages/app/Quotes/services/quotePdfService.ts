@@ -314,10 +314,11 @@ export const generateAndShareQuotePDF = async (
 
   if (client.phone) {
     const text = `Olá, *${client.name}*! \nEstou enviando em anexo o *Orçamento Profissional* solicitado em formato PDF. \n\n*Protocolo:* ${quote.id.slice(0, 8).toUpperCase()}\n*Valor Total:* R$ ${Number(quote.totalAmount).toLocaleString('pt-BR', {minimumFractionDigits: 2})}\n\nQualquer dúvida estou à disposição!`;
-    const phone = client.phone.replace(/\D/g, '');
+    const digits = client.phone.replace(/\D/g, '');
+    const phone = digits.length === 10 || digits.length === 11 ? '55' + digits : digits;
     if(phone) {
       setTimeout(() => {
-        const url = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
       }, 1500);
     }

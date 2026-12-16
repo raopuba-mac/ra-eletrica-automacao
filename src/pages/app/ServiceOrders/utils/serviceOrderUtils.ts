@@ -62,7 +62,8 @@ export const shareWhatsApp = async (
     throw new Error('Cliente não encontrado ou sem telefone cadastrado.');
   }
 
-  const phone = client.phone.replace(/\D/g, '');
+  const digits = client.phone.replace(/\D/g, '');
+  const phone = digits.length === 10 || digits.length === 11 ? '55' + digits : digits;
   let text = '';
 
   const derivedTxStatus = financialTx ? getDerivedStatus(financialTx) : null;
@@ -126,10 +127,10 @@ export const shareWhatsApp = async (
       const docUrl = window.location.origin + `/os/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`;
       const price = order.finalPrice ? `\n\n💰 *Valor do Investimento:* R$ ${Number(order.finalPrice).toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : '';
       text = `Olá, ${client.name}! Tudo bem?\n\nA sua Ordem de Serviço foi atualizada para *Concluída*!\n\n🛠 *Descrição:* ${order.description}${price}\n\n✅ *Veja o comprovante completo com fotos de antes/depois no link abaixo:*\n${docUrl}\n\nMuito obrigado pela preferência!`;
-      return { whatsappUrl: `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`, documentUrl: docUrl };
+      return { whatsappUrl: `https://wa.me/${phone}?text=${encodeURIComponent(text)}`, documentUrl: docUrl };
   }
 
-  const url = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
   return null;
 };

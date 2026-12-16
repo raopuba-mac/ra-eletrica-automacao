@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import PrivateMedia from '../../../../components/PrivateMedia';
 import { Camera, Trash2, Loader2 } from 'lucide-react';
 import { Label } from '../../../../components/ui/label';
@@ -28,6 +28,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
 }) => {
   const { user } = useAuth();
   const [isDragging, setIsDragging] = useState(false);
+  const uploadLock = useRef(false);
   const [isUploading, setIsUploading] = useState(false);
   const [diagnosticRunning, setDiagnosticRunning] = useState(false);
   const [diagnosticResult, setDiagnosticResult] = useState('');
@@ -46,13 +47,14 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
 
   const processUploadedFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
-    if (fileArray.length === 0) return;
+    if (fileArray.length === 0 || uploadLock.current) return;
 
     if (!user?.uid) {
       alert('Faça login novamente para enviar anexos.');
       return;
     }
 
+    uploadLock.current = true;
     setIsUploading(true);
     onUploadingChange?.(true);
     const folderPath = storageService.getServiceOrderPath(user.uid, orderId || 'draft', type);
@@ -84,15 +86,16 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
         alert(`Não foi possível enviar todos os arquivos:\n${errors.join('\n')}`);
       }
     } finally {
+      uploadLock.current = false;
       setIsUploading(false);
       onUploadingChange?.(false);
     }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      await processUploadedFiles(e.target.files);
-    }
+    const files = Array.from(e.currentTarget.files || []);
+    e.currentTarget.value = '';
+    await processUploadedFiles(files);
   };
 
   const removeAttachment = (index: number) => {
@@ -196,6 +199,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
               <PrivateMedia src={file} className="w-full h-full object-cover" alt={`Evidência ${idx + 1}`} />
               <button
                 type="button"
+                disabled={isUploading}
                 onClick={() => removeAttachment(idx)}
                 className="absolute inset-0 bg-rose-600/90 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
               >
