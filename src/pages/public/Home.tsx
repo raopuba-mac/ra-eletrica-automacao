@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Phone, ArrowRight, Zap, Cpu, Shield, Network, CheckCircle2, MapPin, Star, Clock, Users, FileText, House, Building2, Settings2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../../components/SEO';
@@ -18,6 +18,8 @@ import { PUBLIC_PHOTOS, PUBLIC_EXAMPLES, illustrativePhoto } from './publicPhoto
 import { TestimonialForm } from './TestimonialForm';
 
 export default function Home() {
+  const reduceMotion = useReducedMotion();
+  const reveal = { initial: reduceMotion ? false as const : { opacity: 0, y: 12 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.12 }, transition: { duration: 0.35 } };
   const [phone, setPhone] = useState('5534992609206');
   const [profileName, setProfileName] = useState('Renan Augusto');
   const [companyName, setCompanyName] = useState('Elétrica, Automação e Segurança Eletrônica');
@@ -126,7 +128,7 @@ export default function Home() {
   const openQuote = () => setIsContactDialogOpen(true);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[#050a18] text-slate-100">
+    <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="bg-[#050a18] text-slate-100">
       <SEO title="RA | Elétrica, Automação e Segurança Eletrônica em Piumhi-MG" description="Projetos e soluções em elétrica, automação, segurança eletrônica e redes em Piumhi e região." keywords="elétrica, automação, segurança eletrônica, Piumhi, CFTV, redes" ogType="website" />
 
       <section id="inicio" className="relative isolate overflow-hidden border-b border-sky-900/40 bg-[#050a18]">
@@ -146,7 +148,7 @@ export default function Home() {
             </div>
           </div>
           <div className="relative isolate min-h-[300px] overflow-hidden rounded-xl lg:-ml-8 lg:min-h-[335px] lg:rounded-none">
-            <SafePublicImage src={PUBLIC_PHOTOS.hero} fallbackSrc="/ra-site/hero.webp" alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center" eager />
+            <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center" eager />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#050a18]/80 via-[#050a18]/10 to-[#050a18]/20 lg:from-[#050a18]" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#050a18]/70 via-transparent to-transparent" />
             <div className="relative z-10 flex min-h-[300px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[335px]">
@@ -162,11 +164,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="services" aria-label="Nossos serviços" className="mx-auto max-w-[1500px] scroll-mt-24 px-4 py-4 sm:px-7">
+      <motion.section {...reveal} id="services" aria-label="Nossos serviços" className="mx-auto max-w-[1500px] scroll-mt-24 px-4 py-4 sm:px-7">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {services.map(({ Icon, title, desc, image }, index) => (
-            <article key={title} className="group overflow-hidden rounded-xl border border-sky-900/50 bg-[#0a1b30] shadow-md transition hover:border-sky-500/80">
-              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[16/7] w-full object-cover object-center" />
+            <article key={title} className="group overflow-hidden rounded-xl border border-sky-900/50 bg-[#0a1b30] shadow-md transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-500/80 hover:shadow-[0_0_20px_#2563eb33]">
+              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[16/5] w-full object-cover object-center" />
               <div className="flex items-start gap-2 p-3">
                 <Icon className={'mt-0.5 h-6 w-6 shrink-0 ' + (index === 0 ? 'text-amber-400' : 'text-sky-400')} />
                 <div className="min-w-0 flex-1">
@@ -178,9 +180,9 @@ export default function Home() {
             </article>
           ))}
         </div>
-      </section>
+      </motion.section>
 
-      <section aria-label="Indicadores e orçamento rápido" className="border-y border-sky-900/40 bg-[#071321]">
+      <motion.section {...reveal} aria-label="Indicadores e orçamento rápido" className="border-y border-sky-900/40 bg-[#071321]">
         <div className="mx-auto grid max-w-[1500px] grid-cols-2 items-center gap-4 px-4 py-3 sm:px-7 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,2.1fr)]">
           {metrics.map(({ Icon, n, label }) => <div key={label} className="flex items-center gap-2.5"><Icon className="h-8 w-8 shrink-0 text-sky-400" /><div><p className="text-lg font-black text-sky-400">{n}</p><p className="text-[11px] leading-tight text-slate-200">{label}</p></div></div>)}
           <div className="col-span-2 flex flex-wrap items-center gap-3 rounded-xl border border-blue-700/70 bg-gradient-to-r from-[#0b2340] to-[#0b3064] p-3 shadow-[0_0_16px_#2563eb22] lg:col-span-1">
@@ -189,10 +191,10 @@ export default function Home() {
             <Button onClick={openQuote} className="h-auto shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-500">Fazer Orçamento Agora <ArrowRight className="h-4 w-4" /></Button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-4 py-5 sm:px-7 lg:grid-cols-12">
-        <section id="portfolio" className="min-w-0 scroll-mt-24 lg:col-span-6">
+        <motion.section {...reveal} id="portfolio" className="min-w-0 scroll-mt-24 lg:col-span-6">
           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Nossos projetos</p>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="mt-1 text-lg font-black text-white sm:text-xl">Obras que Falam por Nós</h2>
@@ -200,21 +202,21 @@ export default function Home() {
           </div>
           <p className="mt-1 text-xs text-slate-400">Confira os trabalhos publicados em nosso portfólio.</p>
           <div className="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-            {projects.map(project => <Link key={project.id} to="/portfolio" className="group min-w-0 overflow-hidden rounded-lg bg-[#0b1b30]"><SafePublicImage src={project.image} alt={project.title} className="aspect-[4/3] w-full object-cover" fallbackSrc={illustrativePhoto(project.category)} fallbackLabel="Foto do projeto indisponível" /><div className="p-2"><p className="text-xs font-bold text-white">{project.title}</p><p className="text-[11px] text-slate-400">{project.category}</p></div></Link>)}
+            {projects.map(project => <Link key={project.id} to="/portfolio" className="group min-w-0 overflow-hidden rounded-lg border border-sky-900/50 bg-[#0b1b30] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_18px_#2563eb33]"><SafePublicImage src={project.image} alt={project.title} className="aspect-[4/3] w-full object-cover" fallbackSrc={illustrativePhoto(project.category)} fallbackLabel="Foto do projeto indisponível" /><div className="p-2"><p className="text-xs font-bold text-white">{project.title}</p><p className="text-[11px] text-slate-400">{project.category}</p></div></Link>)}
           </div>
-          {projects.length === 0 && <><p className="mb-2 mt-3 text-[11px] text-slate-400">Inspirações de serviços — imagens ilustrativas, não obras executadas pela RA.</p><div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">{PUBLIC_EXAMPLES.map(item => <Link to="/portfolio" key={item.category} className="overflow-hidden rounded-lg border border-sky-900/50 bg-[#0b1b30]"><SafePublicImage src={item.image} alt={'Imagem ilustrativa: ' + item.title} className="aspect-[4/3] w-full object-cover" /><p className="p-2 text-xs font-bold">{item.title}</p></Link>)}</div></>}
-        </section>
+          {projects.length === 0 && <><p className="mb-2 mt-3 text-[11px] text-slate-400">Inspirações de serviços — imagens ilustrativas, não obras executadas pela RA.</p><div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">{PUBLIC_EXAMPLES.map(item => <Link to="/portfolio" key={item.category} className="overflow-hidden rounded-lg border border-sky-900/50 bg-[#0b1b30] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_18px_#2563eb33]"><SafePublicImage src={item.image} alt={'Imagem ilustrativa: ' + item.title} className="aspect-[4/3] w-full object-cover" /><p className="p-2 text-xs font-bold">{item.title}</p></Link>)}</div></>}
+        </motion.section>
 
-        <section id="about" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
+        <motion.section {...reveal} id="about" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Por que escolher a RA?</p>
           <h2 className="mt-1 text-lg font-black leading-snug text-white">Mais que um serviço,<br /> uma parceria de confiança.</h2>
           <p className="mt-2 text-xs leading-relaxed text-slate-300">{bio}</p>
           <div className="mt-3 space-y-1.5">
             {['Atendimento personalizado', 'Uso de materiais de qualidade', 'Equipe técnica qualificada', 'Cumprimento de prazos', 'Suporte e manutenção'].map(label => <p key={label} className="flex items-center gap-2 text-xs"><CheckCircle2 className="h-4 w-4 shrink-0 text-amber-400" />{label}</p>)}
           </div>
-        </section>
+        </motion.section>
 
-        <section id="testimonials" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
+        <motion.section {...reveal} id="testimonials" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Depoimentos</p>
           <h2 className="mt-1 text-lg font-black text-white">O que nossos clientes dizem</h2>
           <div className="mt-3 rounded-xl border border-sky-900/50 bg-[#0b1b30] p-4 text-center">
@@ -222,10 +224,10 @@ export default function Home() {
             <div className="mt-3 flex justify-center gap-1 text-amber-400" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <Star key={n} className="h-4 w-4" />)}</div>
             <TestimonialForm />
           </div>
-        </section>
+        </motion.section>
       </div>
 
-      <section id="contact" className="mx-auto max-w-[1500px] scroll-mt-24 px-4 pb-4 sm:px-7">
+      <motion.section {...reveal} id="contact" className="mx-auto max-w-[1500px] scroll-mt-24 px-4 pb-4 sm:px-7">
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-sky-500/80 bg-gradient-to-r from-[#081526] via-[#0b3064] to-[#081526] p-4 shadow-[0_0_24px_#2563eb44] lg:flex-row">
           <PublicBrand className="shrink-0" />
           <div className="flex-1 text-center lg:text-left"><h2 className="text-lg font-black text-white">Pronto para transformar seu projeto em realidade?</h2><p className="mt-1 text-xs text-slate-300">Fale agora mesmo e solicite seu orçamento sem compromisso.</p></div>
@@ -237,7 +239,7 @@ export default function Home() {
                   </Button>
                 }
               />
-              <DialogContent className="sm:max-w-[500px] max-h-[90dvh] overflow-y-auto rounded-2xl p-6 border-none bg-slate-50 text-slate-900">
+              <DialogContent className="sm:max-w-[500px] max-h-[90dvh] overflow-y-auto rounded-2xl p-6 border border-sky-900 bg-[#0b1120] text-slate-100">
                 <DialogHeader className="mb-6">
                   <DialogTitle className="text-3xl font-black tracking-tight">DADOS DO SERVIÇO</DialogTitle>
                 </DialogHeader>
@@ -248,25 +250,25 @@ export default function Home() {
                   </div>
                   <div className="space-y-2">
                     <Label className="font-bold flex items-center gap-2">👨 Nome Completo</Label>
-                    <Input id="name" name="name" required placeholder="Ex: João da Silva" className="rounded-xl h-12 border-slate-200 bg-white" />
+                    <Input id="name" name="name" required placeholder="Ex: João da Silva" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="font-bold">📱 WhatsApp</Label>
-                      <Input id="phone" name="phone" required placeholder="(34) 99999-9999" className="rounded-xl h-12 border-slate-200" />
+                      <Input id="phone" name="phone" required placeholder="(34) 99999-9999" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                     </div>
                     <div className="space-y-2">
                       <Label className="font-bold">📩 E-mail</Label>
-                      <Input id="email" name="email" type="email" placeholder="email@exemplo.com" className="rounded-xl h-12 border-slate-200" />
+                      <Input id="email" name="email" type="email" placeholder="email@exemplo.com" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label className="font-bold">📍 Endereço / Cidade</Label>
-                    <Input id="address" name="address" placeholder="Bairro e Cidade" className="rounded-xl h-12 border-slate-200" />
+                    <Input id="address" name="address" placeholder="Bairro e Cidade" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <div className="space-y-2">
                     <Label className="font-bold">🛠 Tipo de Serviço</Label>
-                    <Input id="serviceType" name="serviceType" required placeholder="Ex: Câmeras, Elétrica, etc." className="rounded-xl h-12 border-slate-200" />
+                    <Input id="serviceType" name="serviceType" required placeholder="Ex: Câmeras, Elétrica, etc." className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <Button type="submit" size="lg" disabled={isSubmittingLead} className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-14 text-lg font-bold mt-4 disabled:opacity-60">
                     {isSubmittingLead ? 'ENVIANDO...' : 'ENVIAR E CHAMAR NO WHATSAPP'}
@@ -275,7 +277,7 @@ export default function Home() {
               </DialogContent>
             </Dialog>
         </div>
-      </section>
+      </motion.section>
     </motion.div>
   );
 }

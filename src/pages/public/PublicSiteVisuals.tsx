@@ -33,12 +33,19 @@ interface SafePublicImageProps {
 }
 
 export function SafePublicImage({ src, alt, className = '', eager = false, fallbackLabel = 'Imagem indisponível', fallbackSrc }: SafePublicImageProps) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const candidate = src && failedSrc !== src ? src : fallbackSrc && failedSrc !== fallbackSrc ? fallbackSrc : null;
-  const [fallbackFailed, setFallbackFailed] = useState<string | null>(null);
-  const current = candidate === fallbackFailed ? null : candidate;
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const current = src && !failedUrls.includes(src) ? src
+    : fallbackSrc && !failedUrls.includes(fallbackSrc) ? fallbackSrc : null;
   if (!current) {
     return <div role="img" aria-label={alt + ' — ' + fallbackLabel} className={className + ' flex items-center justify-center bg-[#0b1b30] text-slate-400'}><span className="flex flex-col items-center gap-1 px-2 text-center text-[10px]"><ImageOff className="h-5 w-5" aria-hidden="true" />{fallbackLabel}</span></div>;
   }
-  return <img src={current} alt={current === fallbackSrc ? 'Imagem ilustrativa — ' + alt : alt} className={className} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" onError={() => current === fallbackSrc ? setFallbackFailed(current) : setFailedSrc(current)} />;
+  const isFallback = current !== src;
+  const markFailed = () => setFailedUrls(urls => urls.includes(current) ? urls : [...urls, current]);
+  if (isFallback) {
+    return <div className={className + ' relative overflow-hidden bg-[#0b1b30]'}>
+      <img src={current} alt={'Imagem ilustrativa — ' + alt} className="absolute inset-0 h-full w-full object-cover" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={markFailed} />
+      <span className="absolute inset-x-0 bottom-0 bg-[#050a18]/85 px-2 py-1 text-center text-[10px] text-slate-200">Imagem ilustrativa</span>
+    </div>;
+  }
+  return <img src={current} alt={alt} className={className} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" onError={markFailed} />;
 }

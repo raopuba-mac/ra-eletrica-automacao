@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '../../components/ui/dialog';
 import { Camera, ArrowRight, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import SEO from '../../components/SEO';
 import { isPrivateMedia, isVideoMedia } from '../../services/storage/mediaAccess';
 import { SafePublicImage } from './PublicSiteVisuals';
@@ -22,7 +22,7 @@ const STATIC_SERVICES = [
   { id:'7', name:'Controle de acesso', image:PUBLIC_PHOTOS.cftv },
   { id:'8', name:'Instalações elétricas', image:PUBLIC_PHOTOS.eletrica },
 ];
-const FILTERS = ['Todos','Elétrica','Automação','Segurança Eletrônica','Redes'];
+const FILTERS = ['Todos','Instalações Elétricas','Automação','Segurança Eletrônica','Redes'];
 
 const BRANDS = [
   "JFL", "HIKVISION", "intelbras", "WEG", "SIEMENS", "STECK", "HDL", "PROTEC"
@@ -194,11 +194,10 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
                         transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }}
                         className="relative w-full h-full flex items-center justify-center"
                       >
-                        <img
+                        <SafePublicImage
                           src={url}
                           alt={`Mídia ${index + 1}`}
                           className="max-w-full max-h-full w-auto h-auto object-contain rounded-3xl md:rounded-[4rem] shadow-[0_40px_100px_rgba(0,0,0,0.8)] border border-white/10 transition-transform duration-1000 group-hover/viewer:scale-[1.02]"
-                          loading="lazy"
                         />
                         <div className="absolute inset-0 bg-gradient-to-tr from-slate-950/30 via-transparent to-white/5 pointer-events-none rounded-3xl md:rounded-[4rem]" />
                       </motion.div>
@@ -260,7 +259,7 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
                 onClick={() => scrollTo(index)}
                 className={`relative w-20 h-16 md:w-24 md:h-20 rounded-2xl overflow-hidden border-2 transition-all duration-500 ${currentIndex === index ? 'border-primary ring-8 ring-primary/10 shadow-[0_0_30px_rgba(59,130,246,0.3)]' : 'border-white/10 opacity-40 grayscale hover:grayscale-0 hover:opacity-100'}`}
               >
-                {!isVideoMedia(url) && <img src={ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/0.jpg` : url} className="w-full h-full object-cover" alt="thumbnail" />}
+                {!isVideoMedia(url) && <SafePublicImage src={ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/0.jpg` : url} className="w-full h-full object-cover" alt={`Miniatura ${index + 1}`} />}
                 {(ytMatch || isVideoMedia(url)) && (
                   <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
                     <div className="w-6 h-6 rounded-full bg-primary/80 flex items-center justify-center pl-0.5 shadow-lg backdrop-blur-sm">
@@ -311,10 +310,10 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
               className="relative w-full h-full flex items-center justify-center"
               onClick={(e) => e.stopPropagation()}
             >
-              <img
+              <SafePublicImage
                 src={selectedImage}
                 className="max-w-full max-h-full object-contain rounded-3xl shadow-[0_0_150px_rgba(0,0,0,0.8)] border border-white/5 select-none"
-                alt="Fullscreen View"
+                alt="Foto do projeto em tela cheia"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none rounded-3xl" />
             </motion.div>
@@ -326,6 +325,8 @@ function ProjectMediaViewer({ items }: { items: string[] }) {
 }
 
 export default function PortfolioPage() {
+  const reduceMotion = useReducedMotion();
+  const reveal = { initial: reduceMotion ? false as const : { opacity: 0, y: 12 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.1 }, transition: { duration: 0.35 } };
   const [portfolio, setPortfolio] = useState<Portfolio[]>([]);
   const [categoryPhotos, setCategoryPhotos] = useState<Record<string, string>>({});
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
@@ -335,7 +336,7 @@ export default function PortfolioPage() {
 
   useEffect(() => {
     // Scroll to top when opening the page
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
 
     // Listens for customized category images
     const unsubCats = onSnapshot(doc(db, 'site_settings', 'categories'),
@@ -403,7 +404,7 @@ export default function PortfolioPage() {
   const visible = portfolio.filter(p => filter === 'Todos' || projectGroup(p.category + ' ' + p.title) === filter);
   const examples = PUBLIC_EXAMPLES.filter(p => filter === 'Todos' || p.category === filter);
   return (
-    <motion.div initial={{opacity:0}} animate={{opacity:1}} className="min-h-[75vh] bg-[#050a18] pb-12 text-slate-100">
+    <motion.div initial={reduceMotion ? false : {opacity:0}} animate={{opacity:1}} className="min-h-[75vh] bg-[#050a18] pb-12 text-slate-100">
       <SEO title="Portfólio de Projetos | RA Elétrica e Automação" description="Conheça nossos projetos publicados de elétrica, automação, segurança eletrônica e redes." keywords="portfólio, elétrica, automação, CFTV, Piumhi" ogType="website" />
       <section className="relative isolate overflow-hidden border-b border-sky-900/50 bg-[#0b1120]">
         <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência iluminada — imagem ilustrativa" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" eager />
@@ -423,8 +424,8 @@ export default function PortfolioPage() {
             const media = [...new Set([...(p.photoUrl?[p.photoUrl]:[]),...(p.mediaUrls||[])])];
             const cover = media.find(url=>!isVideoMedia(url)&&!/(youtube\.com|youtu\.be)/i.test(url));
             return <Dialog key={p.id}>
-              <DialogTrigger render={<button type="button" className="group block h-full overflow-hidden rounded-2xl border border-sky-900/70 bg-[#0b1b30] text-left shadow-lg transition hover:border-sky-400">
-                <div className="relative aspect-video overflow-hidden"><SafePublicImage src={cover} fallbackSrc={illustrativePhoto(p.category)} alt={p.title} className="h-full w-full object-cover transition group-hover:scale-105"/><span className="absolute left-3 top-3 rounded-lg bg-[#050a18]/90 px-3 py-1 text-xs font-bold text-sky-300">{p.category||'Projeto'}</span></div>
+              <DialogTrigger render={<button type="button" className="group block h-full overflow-hidden rounded-2xl border border-sky-900/70 bg-[#0B1120] text-left shadow-lg transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_20px_#2563eb33] focus-visible:ring-2 focus-visible:ring-sky-400">
+                <div className="relative aspect-video overflow-hidden"><SafePublicImage src={cover} fallbackSrc={illustrativePhoto(p.category)} alt={p.title} className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"/><span className="absolute left-3 top-3 rounded-lg bg-[#050a18]/90 px-3 py-1 text-xs font-bold text-sky-300">{p.category||'Projeto'}</span></div>
                 <div className="p-5"><h2 className="text-xl font-bold text-white">{p.title}</h2><p className="mt-2 line-clamp-2 text-sm text-slate-300">{p.description}</p><span className="mt-4 flex items-center justify-between text-sm font-bold text-sky-300">Ver projeto <ArrowRight className="h-4 w-4"/></span></div>
               </button>}/>
               <DialogContent className="max-h-[92dvh] w-[96vw] max-w-[1100px] overflow-y-auto rounded-2xl border border-sky-900 bg-[#050a18] p-5 text-white sm:p-8">
@@ -432,10 +433,10 @@ export default function PortfolioPage() {
                 {media.length>0 ? <ProjectMediaViewer items={media}/> : <p className="rounded-xl bg-[#0b1b30] p-5 text-slate-300">Nenhuma mídia publicada neste projeto.</p>}
               </DialogContent>
             </Dialog>;
-          })}</div> : <div className="mt-6"><p className="text-sm text-slate-300">{loadError?'Veja algumas inspirações de serviços.':'Nenhum projeto publicado nesta seleção.'} Imagens ilustrativas, não obras executadas pela RA.</p><div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{examples.map(p=><article key={p.category} className="overflow-hidden rounded-2xl border border-sky-900/60 bg-[#0b1b30]"><SafePublicImage src={p.image} alt={'Imagem ilustrativa: '+p.title} className="aspect-video w-full object-cover"/><h2 className="p-4 font-bold">{p.title}</h2></article>)}</div></div>}
+          })}</div> : <div className="mt-6"><p className="text-sm text-slate-300">{loadError?'Veja algumas inspirações de serviços.':'Nenhum projeto publicado nesta seleção.'} Imagens ilustrativas, não obras executadas pela RA.</p><div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{examples.map(p=><article key={p.category} className="overflow-hidden rounded-2xl border border-sky-900/60 bg-[#0B1120] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_20px_#2563eb33]"><SafePublicImage src={p.image} alt={'Imagem ilustrativa: '+p.title} className="aspect-video w-full object-cover"/><h2 className="p-4 font-bold">{p.title}</h2></article>)}</div></div>}
         </>}
       </section>
-      <section id="services" className="mx-auto max-w-[1500px] border-t border-sky-900/40 px-5 py-8 sm:px-8"><h2 className="text-xl font-black">Áreas de atuação</h2><div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{STATIC_SERVICES.map(s=><article key={s.id} className="overflow-hidden rounded-xl border border-sky-900/50 bg-[#0b1b30]"><SafePublicImage src={categoryPhotos[s.id]||s.image} fallbackSrc={s.image} alt={s.name} className="aspect-video w-full object-cover"/><p className="p-3 text-sm font-bold">{s.name}</p></article>)}</div></section>
+      <motion.section {...reveal} id="services" className="mx-auto max-w-[1500px] border-t border-sky-900/40 px-5 py-8 sm:px-8"><h2 className="text-xl font-black">Áreas de atuação</h2><div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{STATIC_SERVICES.map(s=><article key={s.id} className="overflow-hidden rounded-xl border border-sky-900/50 bg-[#0B1120] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_20px_#2563eb33]"><SafePublicImage src={categoryPhotos[s.id]||s.image} fallbackSrc={s.image} alt={s.name} className="aspect-video w-full object-cover"/><p className="p-3 text-sm font-bold">{s.name}</p></article>)}</div></motion.section>
       <div className="mx-auto max-w-[1500px] px-5 sm:px-8"><div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-500/60 bg-gradient-to-r from-[#081526] to-[#0b3064] p-5"><div><h2 className="text-xl font-black">Vamos transformar seu projeto em realidade?</h2><p className="mt-1 text-sm text-slate-300">Atendimento em Piumhi-MG e região.</p></div><Link to="/#contact" className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 font-bold text-slate-950">Solicitar Orçamento <ArrowRight className="h-5 w-5"/></Link></div></div>
     </motion.div>
   );

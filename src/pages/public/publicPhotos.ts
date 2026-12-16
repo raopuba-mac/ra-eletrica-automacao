@@ -1,17 +1,14 @@
-// Licensed illustrative stock photographs (Pexels). These are not RA project records.
-// The CDN delivers original photographic detail at the requested width, rather
-// than enlarging the previous reference mockup crops.
-const photo = (id: number, width = 1000) => 'https://images.pexels.com/photos/' + id + '/pexels-photo-' + id + '.jpeg?auto=compress&cs=tinysrgb&w=' + width;
+// Local photographic crops from the approved RA artwork; illustrative, not client project records.
 export const PUBLIC_PHOTOS = {
-  hero: photo(13752348, 1600),
-  eletrica: photo(257736),
-  automacao: photo(31234947),
-  cftv: photo(207574),
-  redes: photo(4657256),
-  projetos: photo(4792483),
+  hero: '/ra-site/hero.webp',
+  eletrica: '/ra-site/eletrica.webp',
+  automacao: '/ra-site/automacao.webp',
+  cftv: '/ra-site/cftv.webp',
+  redes: '/ra-site/redes.webp',
+  projetos: '/ra-site/projetos.webp',
 };
 export const PUBLIC_EXAMPLES = [
-  { title: 'Instalações elétricas', category: 'Elétrica', image: PUBLIC_PHOTOS.eletrica },
+  { title: 'Instalações elétricas', category: 'Instalações Elétricas', image: PUBLIC_PHOTOS.eletrica },
   { title: 'Automação residencial', category: 'Automação', image: PUBLIC_PHOTOS.automacao },
   { title: 'Segurança eletrônica', category: 'Segurança Eletrônica', image: PUBLIC_PHOTOS.cftv },
   { title: 'Redes e infraestrutura', category: 'Redes', image: PUBLIC_PHOTOS.redes },
@@ -21,7 +18,7 @@ export function projectGroup(value: unknown): string {
   if (/cftv|seguran|camer|cerca|concertina|acesso|alarme/.test(label)) return 'Segurança Eletrônica';
   if (/autom|portao|portoes|iluminacao inteligente/.test(label)) return 'Automação';
   if (/rede|wifi|wi-fi|infraestrutura|cabeamento|vdi/.test(label)) return 'Redes';
-  if (/eletri|quadro|disjuntor|projeto|reparo/.test(label)) return 'Elétrica';
+  if (/eletri|quadro|disjuntor|projeto|reparo/.test(label)) return 'Instalações Elétricas';
   return 'Outros';
 }
 export function illustrativePhoto(category: unknown): string {

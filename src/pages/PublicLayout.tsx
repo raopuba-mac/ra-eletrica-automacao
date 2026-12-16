@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Menu, X, Phone, Mail, MapPin } from 'lucide-react';
+import { Menu, X, Phone, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -13,6 +13,25 @@ export default function PublicLayout() {
   const [email, setEmail] = useState('raop.uba@gmail.com');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const isMarketingPage = location.pathname === '/' || location.pathname === '/portfolio';
+
+  // Scope smooth scrolling to the public website, never the administrative app.
+  useEffect(() => {
+    const html = document.documentElement;
+    const previous = html.style.scrollBehavior;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const apply = () => { html.style.scrollBehavior = media.matches ? 'auto' : 'smooth'; };
+    apply();
+    media.addEventListener('change', apply);
+    return () => { media.removeEventListener('change', apply); html.style.scrollBehavior = previous; };
+  }, []);
+
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = location.hash.slice(1);
+    const frame = window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     async function loadConfig() {
@@ -48,14 +67,14 @@ export default function PublicLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-50 w-full border-b border-sky-900/50 bg-[#050a18]/95 backdrop-blur-xl">
+    <div className={'min-h-screen pt-[70px] ' + (isMarketingPage ? 'bg-[#050A18] text-slate-100' : 'bg-white')}>
+      <header className="fixed inset-x-0 top-0 z-50 w-full border-b border-sky-900/50 bg-[#050A18]/85 backdrop-blur-md">
         <div className="mx-auto flex min-h-[70px] max-w-[1500px] items-center justify-between gap-4 px-4 py-2 sm:px-7">
           <Link to="/" aria-label="RA Elétrica e Automação — Página inicial"><PublicBrand /></Link>
           <nav aria-label="Navegação principal" className="hidden items-center gap-5 text-xs font-semibold text-slate-200 xl:flex">
             <Link to="/" className={location.pathname === '/' ? 'text-sky-400 underline decoration-2 underline-offset-8' : 'hover:text-sky-400'}>Início</Link>
             <a href="/#services" className="hover:text-sky-400">Serviços</a>
-            <Link to="/portfolio" className="hover:text-sky-400">Portfólio</Link>
+            <Link to="/portfolio" aria-current={location.pathname === '/portfolio' ? 'page' : undefined} className={location.pathname === '/portfolio' ? 'text-sky-400 underline decoration-2 underline-offset-8' : 'hover:text-sky-400'}>Portfólio</Link>
             {anchorItems.slice(1).map(item => <a key={item.href} href={item.href} className="hover:text-sky-400">{item.label}</a>)}
           </nav>
           <div className="flex items-center gap-2">
@@ -97,6 +116,14 @@ export default function PublicLayout() {
         </div>
         <p className="sr-only">© {new Date().getFullYear()} {companyName}. Todos os direitos reservados.</p>
       </footer>
+      {isMarketingPage && (
+        <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá! Gostaria de solicitar um orçamento com a RA.')}
+          target="_blank" rel="noopener noreferrer" aria-label="Conversar com a RA no WhatsApp"
+          className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-600 px-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200 sm:right-6 sm:px-4">
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          <span className="hidden sm:inline">WhatsApp</span>
+        </a>
+      )}
     </div>
   );
 }
