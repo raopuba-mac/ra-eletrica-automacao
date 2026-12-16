@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import { AlertTriangle, Zap, Loader2 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { PremiumRecordsTable, ORDER_STATUSES, recordDate } from './components/PremiumRecordsTable';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 
@@ -146,10 +147,10 @@ export default function ServiceOrders() {
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <PageHeader
-        title="Gestão de Serviços"
-        description="Controle operacional de ordens de serviço, manutenção e instalações com integração financeira."
+        title="Ordens de Serviço"
+        description="Acompanhe a execução dos serviços."
         action={
           <div className="flex flex-wrap items-center gap-4">
             <ServiceOrderPDF
@@ -172,39 +173,7 @@ export default function ServiceOrders() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <AnimatePresence>
-          {orders.map((order, idx) => {
-            const linkedTx = getLinkedFinancialTransaction(order.id);
-            return (
-              <ServiceOrderCard
-                key={order.id}
-                order={order}
-                clients={clients}
-                index={idx}
-                financialTransaction={linkedTx}
-                onGeneratePdf={handleGeneratePdf}
-                onConfirmDelete={confirmDelete}
-                onEdit={openEdit}
-                onShareWhatsApp={handleShareWhatsApp}
-                onGenerateReceivable={handleOpenGenerateReceivable}
-                onRegisterPayment={handleOpenRegisterPayment}
-                onNavigateFinancial={handleNavigateFinancial}
-              />
-            );
-          })}
-        </AnimatePresence>
-
-        {orders.length === 0 && (
-          <div className="col-span-full py-40 text-center bg-slate-50 border-4 border-dashed rounded-[3rem] border-slate-100 space-y-4">
-             <div className="p-6 bg-white rounded-3xl shadow-xl shadow-slate-200 inline-block mb-4">
-                <Zap className="w-12 h-12 text-slate-200 opacity-50" />
-             </div>
-             <h3 className="text-slate-900 font-black text-2xl tracking-tighter uppercase italic">Operação em Standby</h3>
-             <p className="text-slate-400 text-sm font-medium italic max-w-xs mx-auto leading-relaxed">Você ainda não registrou Ordens de Serviço. Use o botão superior para começar agora.</p>
-          </div>
-        )}
-      </div>
+      <PremiumRecordsTable statuses={ORDER_STATUSES} searchPlaceholder="Buscar ordens de serviço..." valueLabel="Serviço" dateLabel="Data" rows={orders.map(order=>({id:order.id,number:'#OS-'+order.id.slice(0,8).toUpperCase(),client:clients.find(c=>c.id===order.clientId)?.name||'Cliente',value:order.description||'—',status:order.status,date:recordDate(order.scheduledDate||order.createdAt),timestamp:order.createdAt||0,searchText:order.description||'',details:()=> <ServiceOrderCard order={order} clients={clients} index={0} financialTransaction={getLinkedFinancialTransaction(order.id)} onGeneratePdf={handleGeneratePdf} onConfirmDelete={confirmDelete} onEdit={openEdit} onShareWhatsApp={handleShareWhatsApp} onGenerateReceivable={handleOpenGenerateReceivable} onRegisterPayment={handleOpenRegisterPayment} onNavigateFinancial={handleNavigateFinancial}/> }))} />
 
       {/* Generate Receivable Modal */}
       <GenerateOSReceivableModal

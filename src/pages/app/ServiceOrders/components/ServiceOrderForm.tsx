@@ -89,8 +89,8 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
     }}>
       <DialogTrigger
         render={
-          <Button onClick={onOpenCreate} className="h-14 px-8 font-black uppercase tracking-widest bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] rounded-2xl shadow-2xl shadow-[#EAB308]/20 italic">
-            <Plus className="w-5 h-5 mr-3" /> Abrir Chamado
+          <Button onClick={onOpenCreate} className="h-11 px-4 font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-md">
+            <Plus className="w-5 h-5 mr-3" /> Nova OS
           </Button>
         }
       />

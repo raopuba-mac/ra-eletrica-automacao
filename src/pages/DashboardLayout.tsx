@@ -168,8 +168,8 @@ export default function DashboardLayout() {
   return (
     <div className="ra-erp-shell flex h-dvh bg-[#050A18] text-slate-100 overflow-hidden font-sans">
       {/* Desktop Sidebar */}
-      <aside className="w-60 bg-[#081526] text-slate-300 flex flex-col hidden lg:flex h-full border-r border-slate-800 relative z-30 shadow-xl shrink-0" aria-label="Navegação Lateral">
-        <div className="border-b border-sky-900/40 px-4 py-5">
+      <aside className="w-[220px] bg-[#081021] text-slate-300 flex flex-col hidden lg:flex h-full border-r border-slate-800 relative z-30 shadow-xl shrink-0" aria-label="Navegação Lateral">
+        <div className="border-b border-sky-900/40 px-3 py-4">
           <Link to="/app" aria-label="RA Elétrica e Automação — Dashboard"><PublicBrand /></Link>
         </div>
 
@@ -205,9 +205,9 @@ export default function DashboardLayout() {
           </nav>
         </div>
 
-        <div className="p-4 border-t border-slate-800 bg-slate-950/60 backdrop-blur-sm flex flex-col gap-3">
+        <div className="p-3 border-t border-slate-800 bg-gradient-to-t from-blue-950/70 to-[#081021] backdrop-blur-sm flex flex-col gap-3">
           <div className="flex items-center gap-3 p-2.5 bg-slate-800/80 rounded-xl border border-slate-700/80">
-            <div className="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-sky-300 font-black text-sm">
+            <div className="w-9 h-9 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-sky-300 font-black text-sm">
               {user?.displayName?.charAt(0).toUpperCase() || 'R'}
             </div>
             <div className="truncate flex-1">
@@ -234,6 +234,7 @@ export default function DashboardLayout() {
           <div className="flex shrink-0 items-center gap-2">
             <Link to="/app/leads" aria-label={newLeadsCount + ' novos leads'} className="relative rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><Bell className="h-5 w-5"/>{newLeadsCount > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{newLeadsCount}</span>}</Link>
             <Link to="/" aria-label="Ver site público" title="Ver site público" className="inline-flex items-center gap-2 rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><ExternalLink className="h-4 w-4"/><span className="hidden text-xs font-bold sm:inline">Ver Site</span></Link>
+            <Link to="/app/settings" title="Perfil e configurações" aria-label="Perfil e configurações" className="hidden h-9 w-9 place-items-center rounded-full border border-sky-700 bg-blue-900 text-sm font-bold text-white sm:grid">{user?.displayName?.charAt(0).toUpperCase() || 'R'}</Link>
             <Button variant="ghost" size="icon" className="rounded-xl border border-sky-900 text-sky-300 lg:hidden" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Abrir Menu">{isMobileMenuOpen ? <X className="h-5 w-5"/> : <Menu className="h-5 w-5"/>}</Button>
           </div>
         </header>
