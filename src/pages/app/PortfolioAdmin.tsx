@@ -22,12 +22,14 @@ export default function PortfolioAdmin() {
     activeTab,
     setActiveTab,
     categoryPhotos,
+    previewCategoryIds,
     isUploadingCategory,
     isDragging,
     isSaving,
     toast,
     setToast,
     handleCategoryPhotoUpload,
+    handleRestoreCategoryPhoto,
     handleDrag,
     handleDrop,
     handlePhotoUpload,
@@ -88,6 +90,8 @@ export default function PortfolioAdmin() {
       ) : (
         <PortfolioCategoryForm
           categoryPhotos={categoryPhotos}
+          previewCategoryIds={previewCategoryIds}
+          onRestoreCategoryPhoto={handleRestoreCategoryPhoto}
           isUploadingCategory={isUploadingCategory}
           onUploadCategoryPhoto={handleCategoryPhotoUpload}
         />

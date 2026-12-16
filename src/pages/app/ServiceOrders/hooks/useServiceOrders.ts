@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 import { useAuth } from '../../../../components/AuthProvider';
-import { OperationType, handleFirestoreError } from '../../../../lib/firestoreOps';
+import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import { ServiceOrder, Client, ServiceOrderFormData } from '../types/serviceOrder.types';
 import { FinancialTransaction, PaymentFormData } from '../../Financial/types/financial.types';
 import { financialService } from '../../Financial/services/financialService';
-import { isoToTimestamp } from '../../Financial/utils/financialUtils';
+import { isoToTimestamp, parseFinancialAmount } from '../../Financial/utils/financialUtils';
 import { GenerateOSReceivableFormData } from '../components/GenerateOSReceivableModal';
+import { createSecureShareToken } from '../../../../lib/secureToken';
 
 export function useServiceOrders() {
   const { user } = useAuth();
@@ -18,7 +19,7 @@ export function useServiceOrders() {
   useEffect(() => {
     if (!user) return;
     const unsubOrders = onSnapshot(
-      query(collection(db, 'serviceOrders'), where('userId', '==', user.uid)), 
+      query(collection(db, 'serviceOrders'), where('userId', '==', user.uid)),
       (snap) => {
         const sorted = snap.docs
           .map(d => ({ id: d.id, ...d.data() } as ServiceOrder))
@@ -29,7 +30,7 @@ export function useServiceOrders() {
     );
 
     const unsubClients = onSnapshot(
-      query(collection(db, 'clients'), where('userId', '==', user.uid)), 
+      query(collection(db, 'clients'), where('userId', '==', user.uid)),
       (snap) => {
         setClients(snap.docs.map(d => ({ id: d.id, ...d.data() } as Client)));
       },
@@ -58,7 +59,7 @@ export function useServiceOrders() {
   ) => {
     if (!user) return;
     try {
-      const shareToken = editingOrder?.shareToken || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36));
+      const shareToken = editingOrder?.shareToken || createSecureShareToken();
       const data = {
         userId: user.uid,
         clientId: formData.clientId,
@@ -132,7 +133,7 @@ export function useServiceOrders() {
 
     const clientObj = clients.find((c) => c.id === order.clientId);
     const clientName = clientObj ? clientObj.name : null;
-    const amountNum = parseFloat(formData.amount.replace(',', '.'));
+    const amountNum = parseFinancialAmount(formData.amount);
     const dueDateMs = isoToTimestamp(formData.dueDate);
 
     await financialService.createTransaction(user.uid, {
@@ -175,4 +176,3 @@ export function useServiceOrders() {
     registerPaymentForOS,
   };
 }
-

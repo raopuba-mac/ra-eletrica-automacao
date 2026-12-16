@@ -9,11 +9,12 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
-import { OperationType, handleFirestoreError } from '../../../../lib/firestoreOps';
+import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import {
   DashboardClient,
   DashboardUpcomingEvent,
   DashboardFinishedOrder,
+  DashboardOrderItem,
   QuickIntakeFormData,
 } from '../types/dashboard.types';
 import { format } from 'date-fns';
@@ -36,12 +37,12 @@ export const dashboardService = {
 
   subscribeToOrdersCount(
     userId: string,
-    onSuccess: (count: number) => void
+    onSuccess: (count: number, orders: DashboardOrderItem[]) => void
   ): Unsubscribe {
     const q = query(collection(db, 'serviceOrders'), where('userId', '==', userId));
     return onSnapshot(
       q,
-      (snap) => onSuccess(snap.size),
+      (snap) => onSuccess(snap.size, snap.docs.map(d => ({ id: d.id, ...d.data() }) as DashboardOrderItem)),
       (err) => handleFirestoreError(err, OperationType.GET, 'serviceOrders')
     );
   },
@@ -171,15 +172,13 @@ export const dashboardService = {
   ): Unsubscribe {
     const q = query(
       collection(db, 'agenda'),
-      where('userId', '==', userId),
-      orderBy('date', 'asc'),
-      limit(5)
+      where('userId', '==', userId)
     );
     return onSnapshot(
       q,
       (snap) => {
         const data = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as DashboardUpcomingEvent[];
-        onSuccess(data);
+        onSuccess(data.filter(event => Number.isFinite(new Date(event.date).getTime())).sort((a,b)=>new Date(a.date).getTime()-new Date(b.date).getTime()));
       },
       (err) => handleFirestoreError(err, OperationType.GET, 'agenda')
     );

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import { AlertTriangle, Zap } from 'lucide-react';
+import { AlertTriangle, Zap, Loader2 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { PremiumRecordsTable, ORDER_STATUSES, recordDate } from './components/PremiumRecordsTable';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 
 import { useServiceOrders } from './ServiceOrders/hooks/useServiceOrders';
 import { generateServiceOrderPDF } from './ServiceOrders/services/serviceOrderPdfService';
 import { shareWhatsApp } from './ServiceOrders/utils/serviceOrderUtils';
+import { getDerivedStatus } from './Financial/utils/financialUtils';
 import { ServiceOrderCard } from './ServiceOrders/components/ServiceOrderCard';
 import { ServiceOrderForm } from './ServiceOrders/components/ServiceOrderForm';
 import { ServiceOrderPDF } from './ServiceOrders/components/ServiceOrderPDF';
@@ -36,6 +38,11 @@ export default function ServiceOrders() {
   const [isPdfSelectOpen, setIsPdfSelectOpen] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<ServiceOrder | null>(null);
+
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const [shareResult, setShareResult] = useState<{ whatsappUrl: string; documentUrl: string } | null>(null);
 
   // Financial Integration Modals State
   const [orderForReceivable, setOrderForReceivable] = useState<ServiceOrder | null>(null);
@@ -89,8 +96,27 @@ export default function ServiceOrders() {
     generateServiceOrderPDF(order, clients, user);
   };
 
-  const handleShareWhatsApp = (order: ServiceOrder, financialTx?: FinancialTransaction | null) => {
-    shareWhatsApp(order, clients, financialTx);
+  const handleShareWhatsApp = async (order: ServiceOrder, financialTx?: FinancialTransaction | null) => {
+    if (shareBusy) return;
+    const status = financialTx ? getDerivedStatus(financialTx) : null;
+    if (status === 'pending' || status === 'overdue') {
+      try { await shareWhatsApp(order, clients, financialTx); }
+      catch (error) { showToast(error instanceof Error ? error.message : 'Não foi possível abrir o WhatsApp.', 'error'); }
+      return;
+    }
+    setShareResult(null);
+    setShareError('');
+    setShareBusy(true);
+    setShareOpen(true);
+    try {
+      const result = await shareWhatsApp(order, clients, financialTx);
+      if (!result) throw new Error('Comprovante indisponível.');
+      setShareResult(result);
+    } catch (error) {
+      setShareError(error instanceof Error ? error.message : 'Não foi possível validar o comprovante.');
+    } finally {
+      setShareBusy(false);
+    }
   };
 
   // Financial handlers
@@ -121,10 +147,10 @@ export default function ServiceOrders() {
   };
 
   return (
-    <div className="space-y-10">
-      <PageHeader 
-        title="Gestão de Serviços" 
-        description="Controle operacional de ordens de serviço, manutenção e instalações com integração financeira."
+    <div className="space-y-5">
+      <PageHeader
+        title="Ordens de Serviço"
+        description="Acompanhe a execução dos serviços."
         action={
           <div className="flex flex-wrap items-center gap-4">
             <ServiceOrderPDF
@@ -147,39 +173,7 @@ export default function ServiceOrders() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <AnimatePresence>
-          {orders.map((order, idx) => {
-            const linkedTx = getLinkedFinancialTransaction(order.id);
-            return (
-              <ServiceOrderCard
-                key={order.id}
-                order={order}
-                clients={clients}
-                index={idx}
-                financialTransaction={linkedTx}
-                onGeneratePdf={handleGeneratePdf}
-                onConfirmDelete={confirmDelete}
-                onEdit={openEdit}
-                onShareWhatsApp={handleShareWhatsApp}
-                onGenerateReceivable={handleOpenGenerateReceivable}
-                onRegisterPayment={handleOpenRegisterPayment}
-                onNavigateFinancial={handleNavigateFinancial}
-              />
-            );
-          })}
-        </AnimatePresence>
-        
-        {orders.length === 0 && (
-          <div className="col-span-full py-40 text-center bg-slate-50 border-4 border-dashed rounded-[3rem] border-slate-100 space-y-4">
-             <div className="p-6 bg-white rounded-3xl shadow-xl shadow-slate-200 inline-block mb-4">
-                <Zap className="w-12 h-12 text-slate-200 opacity-50" />
-             </div>
-             <h3 className="text-slate-900 font-black text-2xl tracking-tighter uppercase italic">Operação em Standby</h3>
-             <p className="text-slate-400 text-sm font-medium italic max-w-xs mx-auto leading-relaxed">Você ainda não registrou Ordens de Serviço. Use o botão superior para começar agora.</p>
-          </div>
-        )}
-      </div>
+      <PremiumRecordsTable statuses={ORDER_STATUSES} searchPlaceholder="Buscar ordens de serviço..." valueLabel="Serviço" dateLabel="Data" rows={orders.map(order=>({id:order.id,number:'#OS-'+order.id.slice(0,8).toUpperCase(),client:clients.find(c=>c.id===order.clientId)?.name||'Cliente',value:order.description||'—',status:order.status,date:recordDate(order.scheduledDate||order.createdAt),timestamp:order.createdAt||0,searchText:order.description||'',details:()=> <ServiceOrderCard order={order} clients={clients} index={0} financialTransaction={getLinkedFinancialTransaction(order.id)} onGeneratePdf={handleGeneratePdf} onConfirmDelete={confirmDelete} onEdit={openEdit} onShareWhatsApp={handleShareWhatsApp} onGenerateReceivable={handleOpenGenerateReceivable} onRegisterPayment={handleOpenRegisterPayment} onNavigateFinancial={handleNavigateFinancial}/> }))} />
 
       {/* Generate Receivable Modal */}
       <GenerateOSReceivableModal
@@ -215,6 +209,25 @@ export default function ServiceOrders() {
           <DialogFooter className="flex gap-3 sm:gap-0">
             <Button variant="outline" className="flex-1 font-bold" onClick={() => setIsConfirmDeleteOpen(false)}>Cancelar</Button>
             <Button variant="destructive" className="flex-1 font-bold" onClick={handleDelete}>Excluir OS</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={shareOpen} onOpenChange={(open) => { if (!shareBusy) setShareOpen(open); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Compartilhar comprovante da OS</DialogTitle>
+            <DialogDescription>O link precisa ser válido antes de ser enviado ao cliente.</DialogDescription>
+          </DialogHeader>
+          {shareBusy && <p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="w-4 h-4 animate-spin" /> Validando comprovante...</p>}
+          {shareError && <p role="alert" className="text-sm text-rose-700 bg-rose-50 rounded-xl p-3">{shareError}</p>}
+          {shareResult && <div className="space-y-3">
+            <p className="text-sm text-emerald-700">Comprovante validado. Escolha como abrir:</p>
+            <a href={shareResult.whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center bg-[#25D366] text-white font-bold rounded-xl">Abrir WhatsApp</a>
+            <a href={shareResult.documentUrl} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center border rounded-xl font-semibold text-sm">Visualizar comprovante</a>
+          </div>}
+          <DialogFooter>
+            <Button variant="outline" disabled={shareBusy} onClick={() => setShareOpen(false)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

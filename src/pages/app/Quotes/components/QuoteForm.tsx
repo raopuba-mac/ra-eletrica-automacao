@@ -8,8 +8,8 @@ import { Camera, ImageIcon, Trash2, Zap, Loader2 } from 'lucide-react';
 import { QuoteItemsTable } from './QuoteItemsTable';
 import { VoiceBudgetModal } from './VoiceBudgetModal';
 import { PointsCalculator } from './PointsCalculator';
-import { resizeImage } from '../../../../lib/imageHandler';
-import { storageService } from '../../../../services/storage/storageService';
+import { uploadQuotePhoto } from '../services/quotePhotoStorage';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { useAuth } from '../../../../components/AuthProvider';
 import { Client, Quote, QuoteItem, CalculatorPointsMap, PresetType } from '../types/quote.types';
 
@@ -101,13 +101,13 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
           <h2 className="text-2xl font-black italic tracking-tighter uppercase">{editingQuote ? 'Ajustar Proposta' : 'Emitir Orçamento'}</h2>
         </div>
         <div className="relative z-10">
-          <Button 
-            type="button" 
-            variant="outline" 
+          <Button
+            type="button"
+            variant="outline"
             onClick={() => setIsCalculatorActive(!isCalculatorActive)}
             className={`font-black text-[10px] uppercase tracking-widest h-10 px-4 rounded-xl transition-all border-dashed ${
-              isCalculatorActive 
-                ? 'bg-[#EAB308]/20 border-[#EAB308] text-[#EAB308] hover:bg-[#EAB308]/30' 
+              isCalculatorActive
+                ? 'bg-[#EAB308]/20 border-[#EAB308] text-[#EAB308] hover:bg-[#EAB308]/30'
                 : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
             }`}
           >
@@ -116,22 +116,22 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
           </Button>
         </div>
       </div>
-      
-      <form onSubmit={handleSubmit} className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 bg-[#1E293B]">
+
+      <form onSubmit={e => { if (isUploadingPhoto) { e.preventDefault(); return; } handleSubmit(e); }} className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 bg-[#1E293B]">
         {/* Left Side: Standard Form */}
         <div className={`flex-1 overflow-y-auto p-6 space-y-6 flex flex-col ${isCalculatorActive ? 'md:border-r border-slate-800 md:max-w-[50%]' : ''}`}>
           <div className="space-y-6 flex-1">
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Cliente Solicitante *</Label>
               <Select onValueChange={(val) => setForm({...form, clientId: val})} value={form.clientId} required>
-                <SelectTrigger className="h-14 border-slate-800 bg-[#0B0F19] text-white rounded-2xl focus:ring-[#EAB308] w-full">
-                  <div className="flex-1 text-left font-semibold">
+                <SelectTrigger className="h-14 border-slate-300 bg-white !text-slate-900 data-placeholder:!text-slate-400 rounded-2xl focus:ring-2 focus:ring-[#EAB308] focus:border-[#EAB308] w-full">
+                  <div className="flex-1 text-left font-semibold text-slate-900">
                     {clients.find(c => c.id === form.clientId)?.name || <SelectValue placeholder="Selecione..." />}
                   </div>
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl border-slate-800 bg-[#0B0F19] text-white p-2">
+                <SelectContent className="rounded-2xl border-slate-200 bg-white text-slate-900 p-2 shadow-xl">
                   {clients.map(c => (
-                    <SelectItem key={c.id} value={c.id} className="rounded-xl focus:bg-[#EAB308] focus:text-[#0B0F19] py-3">{c.name}</SelectItem>
+                    <SelectItem key={c.id} value={c.id} className="rounded-xl text-slate-900 focus:bg-[#EAB308] focus:text-[#0B0F19] py-3 font-semibold">{c.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -148,17 +148,17 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
               voiceLoading={voiceLoading}
               processVoiceData={processVoiceData}
             />
-            
+
             {/* Structured Service Items list */}
             <QuoteItemsTable items={items} setItems={setItems} />
 
             {/* Optional description notes/remarks */}
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Observações Adicionais</Label>
-              <Textarea 
-                className="min-h-[70px] border-slate-800 bg-[#0B0F19] !text-white rounded-2xl p-4 focus:ring-[#EAB308] focus:border-[#EAB308] resize-none text-xs font-medium italic placeholder:text-slate-500"
-                value={remarks} 
-                onChange={e => setRemarks(e.target.value)} 
+              <Textarea
+                className="min-h-[70px] border-slate-300 bg-white !text-slate-900 rounded-2xl p-4 focus:bg-white focus:ring-2 focus:ring-[#EAB308] focus:border-[#EAB308] resize-none text-xs font-medium italic placeholder:!text-slate-400 selection:bg-[#EAB308]/30 selection:text-slate-950"
+                value={remarks}
+                onChange={e => setRemarks(e.target.value)}
                 placeholder="Forma de pagamento, prazo de execução ou observações gerais..."
               />
             </div>
@@ -175,9 +175,10 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
                 <div className="grid grid-cols-3 gap-2">
                   {photos.map((p, idx) => (
                     <div key={idx} className="relative w-full aspect-square rounded-2xl overflow-hidden border border-slate-800 bg-[#0B0F19] flex-shrink-0 group">
-                      <img src={p} alt={`Projeto ${idx + 1}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      <PrivateMedia src={p} alt={`Projeto ${idx + 1}`} className="w-full h-full object-cover" />
                       <button
                         type="button"
+                        disabled={isUploadingPhoto}
                         onClick={(e) => {
                           e.stopPropagation();
                           setPhotos(photos.filter((_, i) => i !== idx));
@@ -195,27 +196,27 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
                         {isUploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin text-[#EAB308]" /> : <Camera className="w-4 h-4 text-[#EAB308]" />}
                         <span className="text-[9px] font-black text-slate-300 uppercase tracking-wider">{isUploadingPhoto ? 'Enviando...' : '+ Foto'}</span>
                       </div>
-                      <input 
-                        type="file" 
-                        accept="image/*" 
+                      <input
+                        type="file"
+                        accept="image/*"
                         multiple
                         disabled={isUploadingPhoto}
-                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" 
+                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
                         onChange={async (e) => {
                           const fileList = e.target.files;
                           if (!fileList || fileList.length === 0) return;
 
-                          const files = Array.from(fileList);
+                          if (!user?.uid || isUploadingPhoto) return;
+                          const files = Array.from(fileList).slice(0, Math.max(0, 9 - photos.length));
+                          if (fileList.length > files.length) showToast('Limite de 9 fotos por orçamento.', 'error');
                           setIsUploadingPhoto(true);
 
                           try {
                             const newPhotos: string[] = [];
                             for (let i = 0; i < files.length; i++) {
                               try {
-                                const base64 = await resizeImage(files[i], 800, 800, 0.65);
-                                if (base64) {
-                                  newPhotos.push(base64);
-                                }
+                                const reference = await uploadQuotePhoto(user.uid, editingQuote?.id, files[i]);
+                                newPhotos.push(reference);
                               } catch (err: any) {
                                 console.error("Erro ao processar imagem:", err);
                                 showToast(err?.message || 'Erro ao processar foto', 'error');
@@ -243,15 +244,15 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Desconto R$</Label>
-                  <Input 
-                    placeholder="Valor desconto" 
+                  <Input
+                    placeholder="Valor desconto"
                     type="number"
-                    className="h-14 border-slate-800 bg-[#0B0F19] rounded-2xl text-center text-xl font-black focus:ring-[#EAB308] focus:border-[#EAB308] !text-rose-400 placeholder:text-slate-500"
+                    className="h-14 border-slate-300 bg-white rounded-2xl text-center text-xl font-black focus:bg-white focus:ring-2 focus:ring-[#EAB308] focus:border-[#EAB308] !text-slate-900 placeholder:!text-slate-400 selection:bg-[#EAB308]/30 selection:text-slate-950"
                     value={discount || ''}
                     onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))}
                   />
                 </div>
-                
+
                 <div className="flex items-center justify-between p-4 border border-slate-800 rounded-2xl bg-[#0B0F19] shadow-sm">
                   <Label className="text-[11px] font-black text-slate-200 uppercase tracking-wide cursor-pointer" htmlFor="includesMaterial">
                     Material Incluso
@@ -309,7 +310,7 @@ export const QuoteForm: React.FC<QuoteFormProps> = ({
               <span className="text-lg font-black italic text-[#EAB308]">R$ {Number(form.totalAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
             </div>
 
-            <Button type="submit" size="lg" className="w-full font-black italic uppercase h-14 rounded-2xl shadow-xl shadow-[#EAB308]/20 tracking-tighter text-sm bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] transition-all hover:scale-[1.01]">
+            <Button type="submit" disabled={isUploadingPhoto} size="lg" className="w-full font-black italic uppercase h-14 rounded-2xl shadow-xl shadow-[#EAB308]/20 tracking-tighter text-sm bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] transition-all hover:scale-[1.01]">
               {editingQuote ? 'Confirmar Ajustes' : 'Emitir Documento'}
             </Button>
           </div>

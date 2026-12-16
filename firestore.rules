@@ -10,15 +10,15 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isValidId(id) {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
-    
+
     function incoming() {
       return request.resource.data;
     }
-    
+
     function existing() {
       return resource.data;
     }
@@ -32,11 +32,99 @@ service cloud.firestore {
     }
 
     function isScheduler() {
-      return isSignedIn() && request.auth.token.email == "scheduler@ra-eletrica.com";
+      // Server scheduler uses Firebase Admin; no client identity receives this privilege.
+      return false;
     }
 
     function isDashboardUser() {
       return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+
+    // OS media must be Storage URLs, never embedded Data URLs/Base64.
+    function isValidMediaItem(media, index) {
+      return media[index] is string
+        && media[index].size() <= 2048
+        && !media[index].matches('^[dD][aA][tT][aA]:.*');
+    }
+
+    function isValidMediaRange0(media) {
+      let p0 = media.size() <= 0 || isValidMediaItem(media, 0);
+      let p1 = media.size() <= 1 || isValidMediaItem(media, 1);
+      let p2 = media.size() <= 2 || isValidMediaItem(media, 2);
+      let p3 = media.size() <= 3 || isValidMediaItem(media, 3);
+      let p4 = media.size() <= 4 || isValidMediaItem(media, 4);
+      let p5 = media.size() <= 5 || isValidMediaItem(media, 5);
+      let p6 = media.size() <= 6 || isValidMediaItem(media, 6);
+      let p7 = media.size() <= 7 || isValidMediaItem(media, 7);
+      let p8 = media.size() <= 8 || isValidMediaItem(media, 8);
+      let p9 = media.size() <= 9 || isValidMediaItem(media, 9);
+      return p0 && p1 && p2 && p3 && p4 && p5 && p6 && p7 && p8 && p9;
+    }
+
+    function isValidMediaRange1(media) {
+      let p10 = media.size() <= 10 || isValidMediaItem(media, 10);
+      let p11 = media.size() <= 11 || isValidMediaItem(media, 11);
+      let p12 = media.size() <= 12 || isValidMediaItem(media, 12);
+      let p13 = media.size() <= 13 || isValidMediaItem(media, 13);
+      let p14 = media.size() <= 14 || isValidMediaItem(media, 14);
+      let p15 = media.size() <= 15 || isValidMediaItem(media, 15);
+      let p16 = media.size() <= 16 || isValidMediaItem(media, 16);
+      let p17 = media.size() <= 17 || isValidMediaItem(media, 17);
+      let p18 = media.size() <= 18 || isValidMediaItem(media, 18);
+      let p19 = media.size() <= 19 || isValidMediaItem(media, 19);
+      return p10 && p11 && p12 && p13 && p14 && p15 && p16 && p17 && p18 && p19;
+    }
+
+    function isValidMediaRange2(media) {
+      let p20 = media.size() <= 20 || isValidMediaItem(media, 20);
+      let p21 = media.size() <= 21 || isValidMediaItem(media, 21);
+      let p22 = media.size() <= 22 || isValidMediaItem(media, 22);
+      let p23 = media.size() <= 23 || isValidMediaItem(media, 23);
+      let p24 = media.size() <= 24 || isValidMediaItem(media, 24);
+      let p25 = media.size() <= 25 || isValidMediaItem(media, 25);
+      let p26 = media.size() <= 26 || isValidMediaItem(media, 26);
+      let p27 = media.size() <= 27 || isValidMediaItem(media, 27);
+      let p28 = media.size() <= 28 || isValidMediaItem(media, 28);
+      let p29 = media.size() <= 29 || isValidMediaItem(media, 29);
+      return p20 && p21 && p22 && p23 && p24 && p25 && p26 && p27 && p28 && p29;
+    }
+
+    function isValidMediaRange3(media) {
+      let p30 = media.size() <= 30 || isValidMediaItem(media, 30);
+      let p31 = media.size() <= 31 || isValidMediaItem(media, 31);
+      let p32 = media.size() <= 32 || isValidMediaItem(media, 32);
+      let p33 = media.size() <= 33 || isValidMediaItem(media, 33);
+      let p34 = media.size() <= 34 || isValidMediaItem(media, 34);
+      let p35 = media.size() <= 35 || isValidMediaItem(media, 35);
+      let p36 = media.size() <= 36 || isValidMediaItem(media, 36);
+      let p37 = media.size() <= 37 || isValidMediaItem(media, 37);
+      let p38 = media.size() <= 38 || isValidMediaItem(media, 38);
+      let p39 = media.size() <= 39 || isValidMediaItem(media, 39);
+      return p30 && p31 && p32 && p33 && p34 && p35 && p36 && p37 && p38 && p39;
+    }
+
+    function isValidMediaRange4(media) {
+      let p40 = media.size() <= 40 || isValidMediaItem(media, 40);
+      let p41 = media.size() <= 41 || isValidMediaItem(media, 41);
+      let p42 = media.size() <= 42 || isValidMediaItem(media, 42);
+      let p43 = media.size() <= 43 || isValidMediaItem(media, 43);
+      let p44 = media.size() <= 44 || isValidMediaItem(media, 44);
+      let p45 = media.size() <= 45 || isValidMediaItem(media, 45);
+      let p46 = media.size() <= 46 || isValidMediaItem(media, 46);
+      let p47 = media.size() <= 47 || isValidMediaItem(media, 47);
+      let p48 = media.size() <= 48 || isValidMediaItem(media, 48);
+      let p49 = media.size() <= 49 || isValidMediaItem(media, 49);
+      return p40 && p41 && p42 && p43 && p44 && p45 && p46 && p47 && p48 && p49;
+    }
+
+    function isValidMediaList(media) {
+      return media.size() <= 50
+        && isValidMediaRange0(media)
+        && isValidMediaRange1(media)
+        && isValidMediaRange2(media)
+        && isValidMediaRange3(media)
+        && isValidMediaRange4(media);
     }
 
     // --- Collections ---
@@ -57,17 +145,17 @@ service cloud.firestore {
         let pBio = !('bio' in data) || (data.bio is string && data.bio.size() <= 5000);
         return hasCore && hasMaxKeys && isTypes && pName && pCompany && pPhone && pWhatsApp && pSlug && pBio;
       }
-      
+
       allow get: if isOwner(userId) || isScheduler();
       allow list: if false;
-      
-      allow create: if isOwner(userId) 
+
+      allow create: if isOwner(userId)
         && isValidUser(incoming())
         && request.auth.token.email_verified == true
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
-      allow update: if isOwner(userId) 
+
+      allow update: if isOwner(userId)
         && isValidUser(incoming())
         && request.auth.token.email_verified == true
         && incoming().createdAt == existing().createdAt
@@ -92,20 +180,20 @@ service cloud.firestore {
       }
 
       allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
-      
+
       allow create: if isValidId(clientId) && isOwner(incoming().userId)
         && isValidClient(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if isValidId(clientId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidClient(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'notes', 'updatedAt']);
-        
-      allow delete: if isValidId(clientId) && isOwner(existing().userId);
+
+      allow delete: if false;
     }
 
     // 3. Quotes
@@ -126,19 +214,19 @@ service cloud.firestore {
 
       allow read: if isScheduler() || (isValidId(quoteId) && isOwner(existing().userId));
       allow list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
+
       allow create: if isValidId(quoteId) && isOwner(incoming().userId)
         && isValidQuote(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if isValidId(quoteId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidQuote(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'totalAmount', 'clientName', 'updatedAt']);
-        
+
       allow delete: if isValidId(quoteId) && isOwner(existing().userId);
     }
 
@@ -157,18 +245,18 @@ service cloud.firestore {
          let pSched = !('scheduledDate' in data) || (data.scheduledDate is string && data.scheduledDate.size() <= 100);
          let pSchedTime = !('scheduledTime' in data) || (data.scheduledTime is string && data.scheduledTime.size() <= 50);
          let pPrice = !('finalPrice' in data) || (data.finalPrice is string && data.finalPrice.size() <= 50);
-         let pPhotos = !('photos' in data) || (data.photos is list && data.photos.size() <= 50);
-         let pPhotosAfter = !('photosAfter' in data) || (data.photosAfter is list && data.photosAfter.size() <= 50);
+         let pPhotos = !('photos' in data) || (data.photos is list && isValidMediaList(data.photos));
+         let pPhotosAfter = !('photosAfter' in data) || (data.photosAfter is list && isValidMediaList(data.photosAfter));
          return hasCore && hasMaxKeys && isTypes && pQuoteId && pDesc && pSched && pSchedTime && pPrice && pPhotos && pPhotosAfter;
       }
 
       allow get, list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
+
       allow create: if isValidId(orderId) && isOwner(incoming().userId)
         && isValidOrder(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if (isValidId(orderId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidOrder(incoming())
@@ -187,7 +275,7 @@ service cloud.firestore {
         && incoming().clientSignatureDoc is string && incoming().clientSignatureDoc.size() <= 50
         && incoming().signedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['clientSignatureName', 'clientSignatureDoc', 'signedAt', 'updatedAt']));
-        
+
       allow delete: if isValidId(orderId) && isOwner(existing().userId);
     }
 
@@ -204,18 +292,18 @@ service cloud.firestore {
           && data.updatedAt is number;
         let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 2000);
         let pRecurrence = !('recurrence' in data) || (data.recurrence is string && data.recurrence.size() <= 50 && data.recurrence in ['none', 'daily', 'weekly', 'monthly']);
-        let pNotify = !('notifyTime' in data) || (data.notifyTime is string && data.notifyTime.size() <= 50 && data.notifyTime in ['none', 'at_event', '15_min', '1_hour', '24_hours']);
+        let pNotify = !('notifyTime' in data) || (data.notifyTime is string && data.notifyTime.size() <= 50 && data.notifyTime in ['none', 'at_event', '5_min', '15_min', '1_hour', '24_hours']);
         return hasCore && hasMaxKeys && isTypes && pDesc && pRecurrence && pNotify;
       }
 
       allow read: if isScheduler() || (isValidId(eventId) && isOwner(existing().userId));
       allow list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
+
       allow create: if isValidId(eventId) && isOwner(incoming().userId)
         && isValidEvent(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if (isValidId(eventId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidEvent(incoming())
@@ -223,7 +311,7 @@ service cloud.firestore {
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'date', 'type', 'recurrence', 'notifyTime', 'updatedAt']))
         || (isScheduler() && incoming().diff(existing()).affectedKeys().hasOnly(['notified']) && incoming().notified == true);
-        
+
       allow delete: if isValidId(eventId) && isOwner(existing().userId);
     }
 
@@ -259,7 +347,7 @@ service cloud.firestore {
           && data.updatedAt is number;
         let pDesc = !('description' in data) || (data.description is string && data.description.size() <= 5000);
         let pCat = !('category' in data) || (data.category is string && data.category.size() <= 100);
-        let pPhoto = !('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1048400); 
+        let pPhoto = !('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1048400);
         let pMedia = !('mediaUrls' in data) || (data.mediaUrls is list && data.mediaUrls.size() <= 50 && (data.mediaUrls.size() == 0 || (data.mediaUrls.size() > 0 && data.mediaUrls[0] is string)));
         return hasCore && hasMaxKeys && isTypes && pDesc && pCat && pPhoto && pMedia;
       }
@@ -268,22 +356,22 @@ service cloud.firestore {
         (isSignedIn() && isOwner(existing().userId)) ||
         (existing().isPublic == true && existing().userId == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId)
       );
-      
+
       allow list: if (isSignedIn() && resource.data.userId == request.auth.uid)
-        || (resource.data.isPublic == true && resource.data.userId == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId); 
-      
+        || (resource.data.isPublic == true && resource.data.userId == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId);
+
       allow create: if isValidId(itemId) && isOwner(incoming().userId)
         && isValidPortfolio(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if isValidId(itemId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidPortfolio(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'photoUrl', 'mediaUrls', 'isPublic', 'updatedAt']);
-        
+
       allow delete: if isValidId(itemId) && isOwner(existing().userId);
     }
 
@@ -306,7 +394,7 @@ service cloud.firestore {
       }
 
       allow read, list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
+
       allow create: if isValidId(leadId)
         && isValidLead(incoming())
         && exists(/databases/$(database)/documents/users/$(incoming().userId))
@@ -323,7 +411,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'name', 'phone', 'email', 'address', 'serviceType', 'notes', 'updatedAt']);
-        
+
       allow delete: if isOwner(existing().userId);
     }
 
@@ -346,8 +434,8 @@ service cloud.firestore {
       allow create, update: if isScheduler() && isValidEventLock(incoming());
       allow delete: if false;
     }
-    
-    // 10. Services (Public list, isolated management)
+
+    // 10. Services (Owner-isolated catalog)
     match /services/{serviceId} {
       function isValidService(data) {
          let hasCore = data.keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']);
@@ -360,31 +448,60 @@ service cloud.firestore {
          let pPrice = !('price' in data) || (data.price is number);
          return hasCore && hasMaxKeys && isTypes && pDesc && pPrice;
       }
-      
-      allow read: if isValidId(serviceId); 
-      allow list: if true; 
-      
+
+      allow get: if isValidId(serviceId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
       allow create: if isValidId(serviceId) && isOwner(incoming().userId)
         && isValidService(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if isValidId(serviceId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidService(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'price', 'updatedAt']);
-        
+
       allow delete: if isValidId(serviceId) && isOwner(existing().userId);
     }
 
     // 11. Site Settings (Public read, owner-isolated write)
     match /site_settings/{settingId} {
-      allow read: if true;
-      allow create: if isSignedIn() && isOwner(incoming().userId);
-      allow update: if isSignedIn() && isOwner(existing().userId) && isOwner(incoming().userId);
-      allow delete: if isSignedIn() && isOwner(existing().userId);
+      function isSiteSettingsOwner() {
+        return isSignedIn()
+          && request.auth.uid == get(/databases/$(database)/documents/site_settings/public_config).data.ownerId;
+      }
+
+      allow get: if settingId in ['public_config', 'categories']
+        || isSiteSettingsOwner();
+
+      allow list: if isSiteSettingsOwner();
+
+      // public_config é criado apenas durante a configuração inicial.
+      // Depois de existente, não pode ser recriado pelo cliente.
+      allow create: if settingId != 'public_config'
+        && isSiteSettingsOwner()
+        && incoming().userId == request.auth.uid;
+
+      allow update: if isSiteSettingsOwner()
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && (
+          settingId != 'public_config'
+          || (
+            existing().ownerId == request.auth.uid
+            && existing().userId == request.auth.uid
+            && incoming().ownerId == request.auth.uid
+            && incoming().userId == request.auth.uid
+          )
+        );
+
+      // public_config é a âncora de propriedade do sistema.
+      allow delete: if settingId != 'public_config'
+        && isSiteSettingsOwner()
+        && existing().userId == request.auth.uid;
     }
 
     // 12. Financial Transactions
@@ -413,19 +530,19 @@ service cloud.firestore {
 
       allow read: if isScheduler() || (isValidId(transactionId) && isOwner(existing().userId));
       allow list: if isScheduler() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
+
       allow create: if isValidId(transactionId) && isOwner(incoming().userId)
         && isValidFinancialTransaction(incoming())
         && incoming().createdAt is number
         && incoming().updatedAt is number;
-        
+
       allow update: if isValidId(transactionId) && isOwner(existing().userId)
         && isOwner(incoming().userId)
         && isValidFinancialTransaction(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt is number
         && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'amount', 'dueDate', 'type', 'status', 'origin', 'originId', 'clientId', 'clientName', 'category', 'paymentDate', 'paymentMethod', 'notes', 'updatedAt']);
-        
+
       allow delete: if isValidId(transactionId) && isOwner(existing().userId);
     }
   }

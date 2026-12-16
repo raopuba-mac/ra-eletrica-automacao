@@ -64,8 +64,8 @@ export const ServiceOrderPDF: React.FC<ServiceOrderPDFProps> = ({
               </SelectContent>
             </Select>
           </div>
-          
-          <Button 
+
+          <Button
             disabled={!selectedOrderForPdf}
             onClick={() => {
               const order = orders.find(o => o.id === selectedOrderForPdf);

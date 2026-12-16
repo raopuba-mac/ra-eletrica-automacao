@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -12,6 +12,7 @@ import {
   FileText,
   Tag,
   ExternalLink,
+  Download,
 } from 'lucide-react';
 import { FinancialTransaction } from '../types/financial.types';
 import {
@@ -35,6 +36,23 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
   onCancel,
 }) => {
   const navigate = useNavigate();
+  const [generatingReceipt, setGeneratingReceipt] = useState(false);
+  const receiptLock = useRef(false);
+  const handleReceipt = async () => {
+    if (receiptLock.current) return;
+    receiptLock.current = true;
+    setGeneratingReceipt(true);
+    try {
+      const { generateFinancialReceipt } = await import('../services/receiptPdfService');
+      await generateFinancialReceipt(transaction.id);
+    } catch (err) {
+      console.error('Receipt generation failed', err);
+      window.alert(err instanceof Error ? err.message : 'Não foi possível gerar o recibo.');
+    } finally {
+      receiptLock.current = false;
+      setGeneratingReceipt(false);
+    }
+  };
   const derivedStatus = getDerivedStatus(transaction);
   const statusCfg = STATUS_CONFIG[derivedStatus];
 
@@ -186,8 +204,23 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
             </button>
           )}
 
+          {transaction.type === 'income' && transaction.status === 'paid' && (
+            <button
+              type="button"
+              disabled={generatingReceipt}
+              onClick={handleReceipt}
+              className="p-2 rounded-xl text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition-all flex items-center gap-1 disabled:opacity-50"
+              title="Gerar recibo do pagamento confirmado"
+              aria-label="Gerar recibo PDF"
+            >
+              <Download className="w-4 h-4" />
+              <span>{generatingReceipt ? 'Gerando...' : 'Recibo PDF'}</span>
+            </button>
+          )}
+
+          {transaction.status === 'paid' && <span className="text-xs text-slate-500" title="Pagamentos confirmados não podem ser editados ou cancelados diretamente.">Registro protegido</span>}
           {/* Edit */}
-          {transaction.status !== 'canceled' && (
+          {transaction.status === 'pending' && (
             <button
               onClick={() => onEdit(transaction)}
               className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 text-xs font-bold transition-all flex items-center gap-1"
@@ -199,7 +232,7 @@ export const FinancialTransactionCard: React.FC<FinancialTransactionCardProps> =
           )}
 
           {/* Cancel */}
-          {transaction.status !== 'canceled' && (
+          {transaction.status === 'pending' && (
             <button
               onClick={() => onCancel(transaction)}
               className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-bold transition-all flex items-center gap-1"

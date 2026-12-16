@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, Edit, Trash2, Phone, Mail, MapPin, ChevronUp, ChevronDown } from 'lucide-react';
+import { User, Edit, ShieldCheck, Phone, Mail, MapPin, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
 import { motion, AnimatePresence } from 'motion/react';
 import { Client } from '../types/client.types';
@@ -11,7 +11,6 @@ interface ClientCardProps {
   userId: string;
   isExpanded: boolean;
   onEdit: (client: Client) => void;
-  onDelete: (id: string) => void;
   onToggleExpand: (id: string) => void;
 }
 
@@ -21,7 +20,6 @@ export const ClientCard: React.FC<ClientCardProps> = ({
   userId,
   isExpanded,
   onEdit,
-  onDelete,
   onToggleExpand,
 }) => {
   return (
@@ -49,16 +47,7 @@ export const ClientCard: React.FC<ClientCardProps> = ({
             >
               <Edit className="w-4 h-4" />
             </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-10 w-10 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border-slate-800 rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0 bg-[#0B0F19]"
-              onClick={() => onDelete(client.id)}
-              id={`delete-client-btn-${client.id}`}
-              title="Excluir Cliente"
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
+            <span className="h-10 w-10 flex items-center justify-center text-slate-400" title="Cadastro protegido contra exclusão" aria-label="Cadastro protegido contra exclusão"><ShieldCheck className="w-4 h-4" /></span>
           </div>
         </div>
 

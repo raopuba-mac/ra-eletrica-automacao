@@ -4,13 +4,12 @@ import {
   where,
   onSnapshot,
   addDoc,
-  deleteDoc,
   doc,
   updateDoc,
   Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
-import { OperationType, handleFirestoreError } from '../../../../lib/firestoreOps';
+import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import {
   Client,
   ClientFormData,
@@ -68,13 +67,6 @@ export const clientService = {
     });
   },
 
-  /**
-   * Deletes a client from Firestore.
-   */
-  async deleteClient(clientId: string): Promise<void> {
-    const clientRef = doc(db, 'clients', clientId);
-    await deleteDoc(clientRef);
-  },
 
   /**
    * Subscribes to real-time quotes history for a specific client.

@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { FileText, Zap, CheckCircle, XCircle, Download, Edit, Trash2 } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { QuoteStatusBadge } from './QuoteStatusBadge';
 import { Quote, Client, QuoteParsedDescription } from '../types/quote.types';
 
@@ -34,7 +35,7 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
     applyCashDiscount: false,
     hideDetailedPrices: false,
   };
-  
+
   try {
     if (isJson) {
       parsed = JSON.parse(quote.description);
@@ -112,7 +113,7 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
             </div>
 
             {(() => {
-              const quotePhotos = parsed.photos || (parsed.photo ? [parsed.photo] : []);
+              const quotePhotos = parsed.photos?.length ? parsed.photos : (parsed.photo ? [parsed.photo] : []);
               if (quotePhotos.length === 0) return null;
               return (
                 <div className="space-y-2">
@@ -120,7 +121,7 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
                   <div className="grid grid-cols-2 gap-2">
                     {quotePhotos.map((pUrl, pIdx) => (
                       <div key={pIdx} className="rounded-2xl overflow-hidden border border-slate-800 shadow-sm aspect-video bg-[#0B0F19] relative group/pic">
-                        <img src={pUrl} alt={`Foto ${pIdx + 1}`} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        <PrivateMedia src={pUrl} alt={`Foto ${pIdx + 1}`} className="w-full h-full object-cover" />
                       </div>
                     ))}
                   </div>
@@ -149,27 +150,27 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
         <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 pt-6 mt-4 border-t border-slate-800">
           {quote.status === 'pending' ? (
             <div className="flex gap-2 flex-1 min-w-[180px]">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="flex-1 shrink-0 font-black text-[10px] sm:text-xs xl:text-[10px] uppercase tracking-widest h-11 bg-emerald-950/80 text-emerald-400 border border-emerald-800/80 hover:bg-emerald-600 hover:text-white rounded-2xl transition-all" 
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex-1 shrink-0 font-black text-[10px] sm:text-xs xl:text-[10px] uppercase tracking-widest h-11 bg-emerald-950/80 text-emerald-400 border border-emerald-800/80 hover:bg-emerald-600 hover:text-white rounded-2xl transition-all"
                 onClick={() => updateStatus(quote.id, 'approved')}
               >
                 <CheckCircle className="w-4 h-4 mr-1 sm:mr-2"/> Aprovar
               </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="flex-1 shrink-0 font-black text-[10px] sm:text-xs xl:text-[10px] uppercase tracking-widest h-11 bg-rose-950/80 text-rose-400 border border-rose-800/80 hover:bg-rose-600 hover:text-white rounded-2xl transition-all" 
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex-1 shrink-0 font-black text-[10px] sm:text-xs xl:text-[10px] uppercase tracking-widest h-11 bg-rose-950/80 text-rose-400 border border-rose-800/80 hover:bg-rose-600 hover:text-white rounded-2xl transition-all"
                 onClick={() => updateStatus(quote.id, 'rejected')}
               >
                 <XCircle className="w-4 h-4 mr-1 sm:mr-2"/> Recusar
               </Button>
             </div>
           ) : (
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="flex-1 shrink-0 min-w-[180px] font-black text-[10px] sm:text-xs xl:text-[10px] uppercase tracking-widest h-11 text-slate-300 border-slate-800 bg-[#0B0F19] hover:bg-slate-800 rounded-2xl"
               onClick={() => updateStatus(quote.id, 'pending')}
             >
@@ -178,29 +179,29 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({
           )}
 
           <div className="flex gap-1 shrink-0 ml-auto">
-            <Button 
-              variant="ghost" 
-              size="icon" 
+            <Button
+              variant="ghost"
+              size="icon"
               title="Baixar PDF e Enviar WhatsApp"
-              onClick={() => shareWhatsApp(quote)} 
+              onClick={() => shareWhatsApp(quote)}
               className="h-11 w-11 shrink-0 bg-[#25D366] hover:bg-[#1DA851] text-white rounded-2xl shadow-xl flex flex-col items-center justify-center"
             >
               <Download className="w-4 h-4" />
             </Button>
 
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => openEdit(quote)} 
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => openEdit(quote)}
               className="h-11 w-11 shrink-0 bg-[#0B0F19] text-slate-300 hover:text-white border border-slate-800 rounded-2xl"
             >
               <Edit className="w-4 h-4" />
             </Button>
-            
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => handleDelete(quote.id)} 
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleDelete(quote.id)}
               className="h-11 w-11 shrink-0 bg-[#0B0F19] hover:bg-rose-950/80 text-slate-300 hover:text-rose-400 border border-slate-800 rounded-2xl"
             >
               <Trash2 className="w-4 h-4" />

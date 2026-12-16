@@ -12,8 +12,9 @@
       "destination": "/api/index.ts"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|ra-site/).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "buildCommand": "npm run lint && npm run build"
 }

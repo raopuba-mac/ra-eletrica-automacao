@@ -1,4 +1,5 @@
 import React from 'react';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Wrench, ArrowRight } from 'lucide-react';
 import { format } from 'date-fns';
@@ -43,7 +44,7 @@ export const DashboardFinishedOrders: React.FC<DashboardFinishedOrdersProps> = (
                     <div className="relative">
                       <div className="w-16 h-16 rounded-2xl bg-slate-100 overflow-hidden border border-slate-200">
                         {order.photosAfter && order.photosAfter[0] ? (
-                          <img src={order.photosAfter[0]} className="w-full h-full object-cover transition-all" alt="Foto do Serviço" />
+                          <PrivateMedia src={order.photosAfter[0]} className="w-full h-full object-cover transition-all" alt="Foto do Serviço" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-slate-400">
                             <Wrench className="w-6 h-6 outline-none" />
@@ -61,7 +62,7 @@ export const DashboardFinishedOrders: React.FC<DashboardFinishedOrdersProps> = (
                       <p className="text-xs text-slate-500 font-medium line-clamp-1 max-w-[200px] italic">{order.description}</p>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-6 justify-between md:justify-end">
                     <div className="text-right">
                       <div className="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none mb-1">Finalizado em</div>
@@ -73,8 +74,8 @@ export const DashboardFinishedOrders: React.FC<DashboardFinishedOrdersProps> = (
                       <div className="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none mb-1">Total</div>
                       <div className="text-sm font-black text-emerald-700 italic">R$ {order.finalPrice || '0,00'}</div>
                     </div>
-                    <Button 
-                      size="sm" 
+                    <Button
+                      size="sm"
                       onClick={() => onShareWhatsApp(order)}
                       className="bg-[#25D366] hover:bg-[#1DA851] text-white font-black text-[10px] uppercase tracking-widest rounded-2xl h-10 px-6 shadow-md"
                     >

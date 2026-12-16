@@ -1,37 +1,39 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { collection, query, getDocs, limit } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
-import { cn } from '../../lib/utils';
-import { Button, buttonVariants } from '../../components/ui/button';
+import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
-import { addDoc } from 'firebase/firestore';
-import { motion } from 'motion/react';
-import { Phone, Mail, ArrowRight, Sparkles, Zap, Cpu, Shield } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import perfilImg from './perfil.jpg';
-import SEO from '../../components/SEO';
 
-const BRANDS = [
-  "JFL", "HIKVISION", "intelbras", "WEG", "SIEMENS", "STECK", "HDL", "PROTEC"
-];
+import { motion, useReducedMotion } from 'motion/react';
+import { Phone, ArrowRight, Zap, Cpu, Shield, Network, CheckCircle2, MapPin, Star, Clock, Users, FileText, House, Building2, Settings2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import SEO from '../../components/SEO';
+import { publicMediaUrl } from './PortfolioPage';
+import { isVideoMedia } from '../../services/storage/mediaAccess';
+import { PublicBrand, SafePublicImage } from './PublicSiteVisuals';
+import { PUBLIC_PHOTOS, PUBLIC_EXAMPLES, illustrativePhoto } from './publicPhotos';
+import { TestimonialForm } from './TestimonialForm';
 
 export default function Home() {
+  const reduceMotion = useReducedMotion();
+  const reveal = { initial: reduceMotion ? false as const : { opacity: 0, y: 12 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.12 }, transition: { duration: 0.35 } };
   const [phone, setPhone] = useState('5534992609206');
   const [profileName, setProfileName] = useState('Renan Augusto');
   const [companyName, setCompanyName] = useState('Elétrica, Automação e Segurança Eletrônica');
   const [bio, setBio] = useState('Olá! Eu sou Renan Augusto. Tenho dedicado minha carreira a oferecer soluções de alta qualidade em elétrica e automação.');
+  const [projects, setProjects] = useState<{id:string; title:string; category:string; image:string | null}[]>([]);
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
 
   useEffect(() => {
     async function loadPublicData() {
       try {
-        const usersSnap = await getDocs(query(collection(db, 'users'), limit(1)));
-        if (!usersSnap.empty) {
-          const u = usersSnap.docs[0].data();
+        const configSnap = await getDoc(doc(db, 'site_settings', 'public_config'));
+        if (configSnap.exists()) {
+          const u = configSnap.data();
           if (u.whatsappInfo) {
             const p = String(u.whatsappInfo).replace(/\D/g, '');
             setPhone(p.startsWith('55') ? p : (p ? '55' + p : '5534992609206'));
@@ -39,6 +41,16 @@ export default function Home() {
           if (u.name) setProfileName(u.name);
           if (u.companyName) setCompanyName(u.companyName);
           if (u.bio) setBio(u.bio);
+          if (typeof u.ownerId === 'string' && u.ownerId) {
+            const snap = await getDocs(query(collection(db, 'portfolio'), where('userId','==',u.ownerId), where('isPublic','==',true), limit(12)));
+            const published = snap.docs.filter(d => d.data().userId === u.ownerId && d.data().isPublic === true).sort((a,b) => Number(b.data().updatedAt || 0) - Number(a.data().updatedAt || 0));
+            setProjects(published.slice(0,4).map(d => {
+              const item = d.data();
+              const cover = publicMediaUrl(item.photoUrl,d.id,'cover');
+              const first = Array.isArray(item.mediaUrls) ? item.mediaUrls.findIndex((v:unknown) => typeof v === 'string' && !isVideoMedia(v)) : -1;
+              return { id:d.id, title:String(item.title || 'Projeto RA'), category:String(item.category || 'Projeto'), image: cover && !isVideoMedia(cover) ? cover : first >= 0 ? publicMediaUrl(item.mediaUrls[first],d.id,String(first)) : null };
+            }));
+          }
         }
       } catch(err) {
         console.warn("Could not fetch user config for whatsapp.", err);
@@ -51,7 +63,6 @@ export default function Home() {
     e.preventDefault();
     if (isSubmittingLead) return;
     setIsSubmittingLead(true);
-
     const formElement = e.currentTarget;
     const formData = new FormData(formElement);
     const data = {
@@ -61,266 +72,203 @@ export default function Home() {
       address: formData.get('address') as string,
       serviceType: formData.get('serviceType') as string,
     };
-
     const msg = `Olá! Meu nome é ${data.name}.\nPreciso de um serviço de: ${data.serviceType}.\nEndereço: ${data.address}\nTelefone: ${data.phone}`;
     const destinationPhone = phone && phone.trim() !== '' ? phone : '5534992609206';
-    window.open(`https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-    
-    formElement.reset();
-    setIsContactDialogOpen(false);
-    
+    const whatsappWindow = window.open('about:blank', '_blank');
     try {
-      const usersSnap = await getDocs(query(collection(db, 'users'), limit(1)));
-      let ownerId = 'admin';
-      if (!usersSnap.empty) {
-        ownerId = usersSnap.docs[0].id;
-      }
-
-      await addDoc(collection(db, 'leads'), {
-        userId: ownerId,
-        ...data,
-        status: 'new',
-        createdAt: Date.now(),
-        updatedAt: Date.now()
+      const response = await fetch('/api/public/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, website: formData.get('website') || '' })
       });
-    } catch (e) {
-      console.error('Erro ao salvar lead:', e);
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || 'Não foi possível registrar seus dados.');
+      }
+      if (whatsappWindow) whatsappWindow.location.href = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
+      else window.location.href = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
+      formElement.reset();
+      setIsContactDialogOpen(false);
+    } catch (error) {
+      console.error('Erro ao enviar lead:', error);
+      if (whatsappWindow) whatsappWindow.close();
+      alert(error instanceof Error ? error.message : 'Não foi possível enviar seus dados. Tente novamente.');
     } finally {
       setIsSubmittingLead(false);
     }
   };
 
+  const services = [
+    { Icon: Zap, title: 'Instalações Elétricas', desc: 'Residenciais, comerciais e industriais. Quadros, circuitos, padrões e adequações.', image: PUBLIC_PHOTOS.eletrica },
+    { Icon: House, title: 'Automação', desc: 'Controle de iluminação, climatização, portões e muito mais.', image: PUBLIC_PHOTOS.automacao },
+    { Icon: Shield, title: 'Segurança Eletrônica', desc: 'CFTV, cerca elétrica, concertina e controle de acesso.', image: PUBLIC_PHOTOS.cftv },
+    { Icon: Network, title: 'Redes e Infraestrutura', desc: 'Roteadores, Wi-Fi, cabeamento estruturado e VDI.', image: PUBLIC_PHOTOS.redes },
+    { Icon: FileText, title: 'Projetos e Consultoria', desc: 'Soluções técnicas conforme as necessidades de cada projeto.', image: PUBLIC_PHOTOS.projetos },
+  ];
+  const heroServices = [
+    { Icon: Zap, label: 'Instalações Elétricas', gold: true },
+    { Icon: House, label: 'Automação Residencial e Comercial' },
+    { Icon: Shield, label: 'Segurança Eletrônica' },
+    { Icon: Settings2, label: 'Projetos e Adequações', gold: true },
+    { Icon: Network, label: 'Redes e Infraestrutura' },
+    { Icon: Building2, label: 'Soluções para Obras e Empresas' },
+  ];
+  const benefits = [
+    { Icon: Star, label: 'Atendimento Personalizado' },
+    { Icon: Clock, label: 'Orçamento Rápido e Sem Compromisso' },
+    { Icon: Shield, label: 'Qualidade e Segurança' },
+    { Icon: Users, label: 'Atendimento em Piumhi-MG e Região' },
+  ];
+  const metrics = [
+    { Icon: Settings2, n: '+100', label: 'Projetos Realizados' },
+    { Icon: Users, n: '+50', label: 'Clientes Atendidos' },
+    { Icon: Clock, n: '+10 Anos', label: 'De Experiência' },
+    { Icon: Shield, n: '100%', label: 'Compromisso e Qualidade' },
+  ];
+  const openQuote = () => setIsContactDialogOpen(true);
+
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="flex flex-col gap-24 pb-24 bg-grid-slate-100"
-    >
-      <SEO 
-        title="RA Elétrica, Automação e Segurança Eletrônica | Soluções Profissionais"
-        description="Serviços especializados de elétrica residencial e industrial, instalação de cercas elétricas, automatizadores, câmeras de segurança (CFTV) e automação em geral comandados por Renan Augusto."
-        keywords="elétrica, automação, segurança eletrônica, cerca elétrica, concertina, CFTV, interfone, instalação elétrica, Renan Augusto, RA"
-        ogType="website"
-      />
-      {/* Hero Section */}
-      <section className="bg-slate-950 text-white mt-[-80px] pt-44 pb-32 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 bg-dot-pattern opacity-10"></div>
-        <div className="absolute top-0 right-0 w-1/3 h-full bg-primary/20 blur-[120px] -z-0"></div>
-        
-        <div className="container mx-auto max-w-6xl relative z-10">
-          <div className="flex flex-col items-center text-center">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs md:text-sm font-extrabold tracking-widest uppercase mb-8"
-            >
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              Disponível para Novos Projetos
-            </motion.div>
-            
-            <motion.h1 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-6xl md:text-8xl font-black tracking-tighter mb-8 leading-[0.9]"
-            >
-              ELÉTRICA <span className="text-primary">&</span><br/> 
-              AUTOMAÇÃO
-            </motion.h1>
-            
-            <motion.p 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-lg sm:text-xl md:text-2xl text-slate-200 mb-12 max-w-3xl mx-auto leading-relaxed font-normal"
-            >
-              Soluções inteligentes em segurança eletrônica, controle de acesso e infraestrutura elétrica de alto padrão. Tecnologia a serviço da sua proteção.
-            </motion.p>
-            
-            <motion.div 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center"
-            >
-              <a href="#contact" className={cn(buttonVariants({ size: "lg" }), "bg-primary hover:bg-primary/90 text-white rounded-full px-12 py-8 h-auto text-xl font-black shadow-2xl shadow-primary/40 uppercase tracking-tighter italic")}>
-                Solicitar Visita Técnica
-              </a>
-              <Link to="/portfolio" className={cn(buttonVariants({ size: "lg", variant: "ghost" }), "rounded-full px-12 py-8 h-auto border-2 border-white/20 text-white hover:bg-white/10 hover:border-white/40 text-xl font-black uppercase tracking-tighter italic backdrop-blur-sm")}>
-                Ver Portfólio
-              </Link>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+    <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="bg-[#050a18] text-slate-100">
+      <SEO title="RA | Elétrica, Automação e Segurança Eletrônica em Piumhi-MG" description="Projetos e soluções em elétrica, automação, segurança eletrônica e redes em Piumhi e região." keywords="elétrica, automação, segurança eletrônica, Piumhi, CFTV, redes" ogType="website" />
 
-      {/* Brands / Trusted by */}
-      <section className="container mx-auto px-4 overflow-hidden -mt-12">
-        <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200 p-8 shadow-xl relative z-20">
-          <p className="text-center text-sm font-extrabold text-slate-500 uppercase tracking-[0.2em] mb-8">Trabalhamos com as Melhores Marcas</p>
-          <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-80 hover:opacity-100 transition-all duration-700">
-            {BRANDS.map(brand => (
-              <span key={brand} className="text-2xl font-black tracking-tighter text-slate-900">{brand}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SOBRE MIM - Refined */}
-      <section id="about" className="container mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-16 items-center">
-          <div className="lg:w-1/2 space-y-8">
-            <div className="relative">
-              <div className="absolute -top-8 -left-8 w-64 h-64 bg-primary/10 rounded-full blur-3xl -z-10"></div>
-              <div className="w-full aspect-square max-w-[500px] rounded-[3rem] overflow-hidden border-8 border-white shadow-2xl relative">
-                 <img 
-                   src={perfilImg} 
-                   alt={profileName} 
-                   className="w-full h-full object-cover"
-                   loading="lazy"
-                 />
-              </div>
-              <div className="mt-6 bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100 max-w-sm lg:absolute lg:-bottom-8 lg:right-0 lg:mt-0 z-10 transition-transform hover:scale-105">
-                 <p className="text-primary font-black uppercase text-xs md:text-sm tracking-widest mb-1.5">Fundador & Técnico Especialista</p>
-                 <h3 className="text-3xl md:text-4xl font-black text-slate-900 italic tracking-tighter uppercase">{profileName}</h3>
-              </div>
+      <section id="inicio" className="relative isolate overflow-hidden border-b border-sky-900/40 bg-[#050a18]">
+        <div className="mx-auto grid max-w-[1500px] items-stretch px-4 sm:px-7 lg:grid-cols-[42%_58%]">
+          <div className="relative z-10 flex flex-col justify-center py-7 lg:py-9">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[.24em] text-slate-400">Projetos e soluções em</p>
+            <h1 className="text-[clamp(1.75rem,2.65vw,3.1rem)] font-black uppercase leading-tight text-white">
+              Elétrica, Automação<br /> e <span className="text-sky-400">Segurança Eletrônica</span>
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">Mais segurança, conforto e eficiência para sua casa, empresa ou obra.</p>
+            <div className="my-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
+              {heroServices.map(({ Icon, label, gold }) => <div key={label} className="flex items-center gap-2 text-xs font-semibold leading-snug"><Icon className={'h-6 w-6 shrink-0 ' + (gold ? 'text-amber-400' : 'text-sky-400')} />{label}</div>)}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={openQuote} className="h-12 rounded-lg bg-amber-400 px-4 font-black text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300"><Phone className="h-5 w-5" /> Solicitar Orçamento</Button>
+              <a href="#services" className="inline-flex items-center gap-2 rounded-lg border border-sky-800 px-4 py-3 text-sm font-semibold text-white hover:border-sky-400">Conheça Nossos Serviços <ArrowRight className="h-4 w-4" /></a>
             </div>
           </div>
-          
-          <div className="lg:w-1/2 space-y-8">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 text-slate-700 rounded-full text-xs md:text-sm font-black tracking-widest uppercase mb-2">
-               Trajetória Profissional
-            </div>
-            <h2 className="text-6xl md:text-7xl font-[1000] tracking-tighter text-slate-900 leading-[0.85] uppercase italic">
-              Excelência <br/> <span className="text-primary">em cada detalhe</span>.
-            </h2>
-            <div className="space-y-6 text-slate-700 text-lg sm:text-xl leading-relaxed">
-              <p className="text-xl md:text-2xl font-semibold text-slate-900 border-l-4 border-primary pl-6 py-2 bg-slate-50 rounded-r-xl">
-                "{bio}"
-              </p>
-              <p className="max-w-xl">
-                Minha missão é unir <strong>estética, organização e segurança</strong>, entregando projetos que superam expectativas e garantem a total tranquilidade de quem confia no meu trabalho.
-              </p>
-              <div className="space-y-6 mt-10">
-                {[
-                  { title: "Atendimento Premium", desc: "Cada cliente é tratado como prioridade absoluta, com atenção a cada detalhe." },
-                  { title: "Suporte que Encanta", desc: "Acompanhamento dedicado e humanizado em todas as etapas da obra." },
-                  { title: "Serviço de Confiança", desc: "Garantia validada com excelência técnica e total transparência." },
-                  { title: "Alta Performance", desc: "Durabilidade, sofisticação e tecnologia de ponta em cada entrega." }
-                ].map((item, i) => (
-                  <motion.div 
-                    key={item.title}
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                    className="flex gap-4 group"
-                  >
-                    <div className="flex-shrink-0 w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shadow-sm group-hover:bg-primary group-hover:border-primary transition-all duration-300">
-                      <div className="w-2 h-2 rounded-full bg-primary group-hover:bg-white animate-pulse" />
-                    </div>
-                    <div>
-                      <h4 className="text-xl md:text-2xl font-black text-slate-900 uppercase italic tracking-tighter leading-none mb-1.5">
-                        {item.title}
-                      </h4>
-                      <p className="text-slate-600 text-base md:text-lg font-medium leading-relaxed">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
+          <div className="relative isolate min-h-[300px] overflow-hidden rounded-xl lg:-ml-8 lg:min-h-[335px] lg:rounded-none">
+            <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center" eager />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#050a18]/80 via-[#050a18]/10 to-[#050a18]/20 lg:from-[#050a18]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#050a18]/70 via-transparent to-transparent" />
+            <div className="relative z-10 flex min-h-[300px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[335px]">
+              <aside aria-label="Nossos diferenciais" className="w-full max-w-[220px] space-y-3 rounded-xl border border-sky-900/70 bg-[#050a18]/90 p-4 shadow-xl backdrop-blur-sm">
+                {benefits.map(({ Icon, label }) => <div key={label} className="flex items-center gap-3 text-xs font-semibold leading-snug text-slate-100"><Icon className="h-7 w-7 shrink-0 text-sky-400" />{label}</div>)}
+              </aside>
+              <div className="self-start pl-3 text-left sm:self-end sm:pr-4 lg:mr-24">
+                <p className="text-[clamp(1.7rem,3vw,2.8rem)] font-normal italic leading-tight text-white drop-shadow-lg" style={{ fontFamily: '"Brush Script MT", "Segoe Script", "URW Chancery L", cursive' }}>Soluções que<br /><span className="text-amber-100">Revolucionam</span></p>
+                <div className="ml-10 mt-1 h-1 w-32 -rotate-6 rounded-full bg-gradient-to-r from-sky-500 to-amber-400 shadow-[0_0_12px_#38bdf8]" />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Services Overview */}
-      <section className="bg-slate-900 py-24 text-white overflow-hidden relative">
-        <div className="absolute inset-0 bg-grid-slate-100 opacity-[0.03]"></div>
-        
-        {/* Ambient electrical glows in background */}
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none animate-pulse duration-[6000ms]"></div>
-        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none animate-pulse duration-[8000ms]"></div>
-        
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="text-center mb-16 space-y-4">
-            <h2 className="text-4xl md:text-5xl font-black tracking-tight">SOLUÇÕES COMPLETAS</h2>
-            <p className="text-slate-300 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">Do projeto à execução, cuidamos de toda a infraestrutura tecnológica do seu imóvel.</p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { title: "Elétrica", desc: "Instalações de baixa tensão, quadros e manutenção." },
-              { title: "Automação", desc: "Controle por voz, iluminação inteligente e conforto." },
-              { title: "Segurança", desc: "Câmeras 4k, alarmes monitorados e acesso remoto." }
-            ].map((s, idx) => (
-              <div key={idx} className="bg-white/5 border border-white/10 p-10 rounded-[2rem] hover:bg-white/10 transition-all hover:translate-y-[-8px]">
-                <div className="text-primary font-black text-6xl mb-6">0{idx+1}</div>
-                <h3 className="text-2xl md:text-3xl font-black text-white uppercase italic tracking-tighter mb-4">{s.title}</h3>
-                <p className="text-slate-300 text-lg leading-relaxed">{s.desc}</p>
+      <motion.section {...reveal} id="services" aria-label="Nossos serviços" className="mx-auto max-w-[1500px] scroll-mt-24 px-4 py-4 sm:px-7">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {services.map(({ Icon, title, desc, image }, index) => (
+            <article key={title} className="group overflow-hidden rounded-xl border border-sky-900/50 bg-[#0a1b30] shadow-md transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-500/80 hover:shadow-[0_0_20px_#2563eb33]">
+              <SafePublicImage src={image} alt={'Imagem ilustrativa de ' + title} className="aspect-[16/5] w-full object-cover object-center" />
+              <div className="flex items-start gap-2 p-3">
+                <Icon className={'mt-0.5 h-6 w-6 shrink-0 ' + (index === 0 ? 'text-amber-400' : 'text-sky-400')} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-bold leading-snug text-white">{title}</h2>
+                  <p className="mt-1.5 text-[11px] leading-snug text-slate-300">{desc}</p>
+                </div>
+                <button type="button" onClick={openQuote} aria-label={'Solicitar orçamento: ' + title} className="self-center rounded-full border border-sky-700 bg-sky-950 p-1.5 text-sky-300 hover:bg-blue-600 hover:text-white"><ArrowRight className="h-4 w-4" /></button>
               </div>
-            ))}
-          </div>
-          
-          <div className="mt-16 text-center">
-            <Link to="/portfolio" className="text-primary font-bold inline-flex items-center group">
-               Explorar Galeria de Projetos <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Link>
+            </article>
+          ))}
+        </div>
+      </motion.section>
+
+      <motion.section {...reveal} aria-label="Indicadores e orçamento rápido" className="border-y border-sky-900/40 bg-[#071321]">
+        <div className="mx-auto grid max-w-[1500px] grid-cols-2 items-center gap-4 px-4 py-3 sm:px-7 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,2.1fr)]">
+          {metrics.map(({ Icon, n, label }) => <div key={label} className="flex items-center gap-2.5"><Icon className="h-8 w-8 shrink-0 text-sky-400" /><div><p className="text-lg font-black text-sky-400">{n}</p><p className="text-[11px] leading-tight text-slate-200">{label}</p></div></div>)}
+          <div className="col-span-2 flex flex-wrap items-center gap-3 rounded-xl border border-blue-700/70 bg-gradient-to-r from-[#0b2340] to-[#0b3064] p-3 shadow-[0_0_16px_#2563eb22] lg:col-span-1">
+            <FileText className="h-8 w-8 shrink-0 text-sky-400" />
+            <div className="min-w-[105px] flex-1"><p className="text-sm font-bold leading-snug text-white">Orçamento Rápido e Personalizado</p><p className="mt-1 text-[11px] text-slate-300">Preencha algumas informações e receba seu orçamento.</p></div>
+            <Button onClick={openQuote} className="h-auto shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-500">Fazer Orçamento Agora <ArrowRight className="h-4 w-4" /></Button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      {/* Contact Section - Industrial Dark */}
-      <section id="contact" className="container mx-auto px-4 mb-24">
-        <div className="bg-primary rounded-[3rem] p-12 md:p-24 text-white relative overflow-hidden flex flex-col items-center text-center shadow-3xl shadow-primary/30">
-          <div className="absolute top-0 left-0 w-full h-full bg-dot-pattern opacity-20"></div>
-          
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            className="relative z-10 max-w-2xl"
-          >
-            <h2 className="text-4xl md:text-7xl font-black tracking-tighter mb-8 leading-[0.9]">VAMOS DAR UM UPGRADE NO SEU PROJETO?</h2>
-            <p className="text-blue-50 text-xl md:text-2xl mb-12 font-medium leading-relaxed">
-              Transforme sua casa ou empresa com o que há de mais moderno em elétrica e segurança. Atendimento rápido via WhatsApp.
-            </p>
-            
+      <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-4 py-5 sm:px-7 lg:grid-cols-12">
+        <motion.section {...reveal} id="portfolio" className="min-w-0 scroll-mt-24 lg:col-span-6">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Nossos projetos</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="mt-1 text-lg font-black text-white sm:text-xl">Obras que Falam por Nós</h2>
+            <Link to="/portfolio" className="inline-flex items-center gap-1 rounded-lg border border-sky-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400">Ver Todos os Projetos <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">Confira os trabalhos publicados em nosso portfólio.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+            {projects.map(project => <Link key={project.id} to="/portfolio" className="group min-w-0 overflow-hidden rounded-lg border border-sky-900/50 bg-[#0b1b30] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_18px_#2563eb33]"><SafePublicImage src={project.image} alt={project.title} className="aspect-[4/3] w-full object-cover" fallbackSrc={illustrativePhoto(project.category)} fallbackLabel="Foto do projeto indisponível" /><div className="p-2"><p className="text-xs font-bold text-white">{project.title}</p><p className="text-[11px] text-slate-400">{project.category}</p></div></Link>)}
+          </div>
+          {projects.length === 0 && <><p className="mb-2 mt-3 text-[11px] text-slate-400">Inspirações de serviços — imagens ilustrativas, não obras executadas pela RA.</p><div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">{PUBLIC_EXAMPLES.map(item => <Link to="/portfolio" key={item.category} className="overflow-hidden rounded-lg border border-sky-900/50 bg-[#0b1b30] transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-sky-400 hover:shadow-[0_0_18px_#2563eb33]"><SafePublicImage src={item.image} alt={'Imagem ilustrativa: ' + item.title} className="aspect-[4/3] w-full object-cover" /><p className="p-2 text-xs font-bold">{item.title}</p></Link>)}</div></>}
+        </motion.section>
+
+        <motion.section {...reveal} id="about" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Por que escolher a RA?</p>
+          <h2 className="mt-1 text-lg font-black leading-snug text-white">Mais que um serviço,<br /> uma parceria de confiança.</h2>
+          <p className="mt-2 text-xs leading-relaxed text-slate-300">{bio}</p>
+          <div className="mt-3 space-y-1.5">
+            {['Atendimento personalizado', 'Uso de materiais de qualidade', 'Equipe técnica qualificada', 'Cumprimento de prazos', 'Suporte e manutenção'].map(label => <p key={label} className="flex items-center gap-2 text-xs"><CheckCircle2 className="h-4 w-4 shrink-0 text-amber-400" />{label}</p>)}
+          </div>
+        </motion.section>
+
+        <motion.section {...reveal} id="testimonials" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Depoimentos</p>
+          <h2 className="mt-1 text-lg font-black text-white">O que nossos clientes dizem</h2>
+          <div className="mt-3 rounded-xl border border-sky-900/50 bg-[#0b1b30] p-4 text-center">
+            <p className="text-xs leading-relaxed text-slate-300">Já foi atendido pela RA? Compartilhe sua experiência conosco.</p>
+            <div className="mt-3 flex justify-center gap-1 text-amber-400" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <Star key={n} className="h-4 w-4" />)}</div>
+            <TestimonialForm />
+          </div>
+        </motion.section>
+      </div>
+
+      <motion.section {...reveal} id="contact" className="mx-auto max-w-[1500px] scroll-mt-24 px-4 pb-4 sm:px-7">
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-sky-500/80 bg-gradient-to-r from-[#081526] via-[#0b3064] to-[#081526] p-4 shadow-[0_0_24px_#2563eb44] lg:flex-row">
+          <PublicBrand className="shrink-0" />
+          <div className="flex-1 text-center lg:text-left"><h2 className="text-lg font-black text-white">Pronto para transformar seu projeto em realidade?</h2><p className="mt-1 text-xs text-slate-300">Fale agora mesmo e solicite seu orçamento sem compromisso.</p></div>
             <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
-              <DialogTrigger 
+              <DialogTrigger
                 render={
-                  <Button className="bg-white text-primary hover:bg-slate-100 rounded-full px-12 py-8 h-auto text-xl font-black shadow-xl group">
-                    <Phone className="w-6 h-6 mr-3 group-hover:rotate-12 transition-transform" /> INICIAR ATENDIMENTO
+                  <Button className="bg-emerald-600 text-white hover:bg-emerald-500 rounded-xl px-5 py-3 h-auto font-bold shadow-xl group">
+                    <Phone className="w-6 h-6 mr-3 group-hover:rotate-12 transition-transform" /> Conversar no WhatsApp <ArrowRight className="h-4 w-4" />
                   </Button>
                 }
               />
-              <DialogContent className="sm:max-w-[500px] rounded-[3rem] p-8 border-none bg-slate-50">
+              <DialogContent className="sm:max-w-[500px] max-h-[90dvh] overflow-y-auto rounded-2xl p-6 border border-sky-900 bg-[#0b1120] text-slate-100">
                 <DialogHeader className="mb-6">
                   <DialogTitle className="text-3xl font-black tracking-tight">DADOS DO SERVIÇO</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleWhatsApp} className="space-y-5">
+                  <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+                    <Label htmlFor="website">Deixe este campo vazio</Label>
+                    <Input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                  </div>
                   <div className="space-y-2">
                     <Label className="font-bold flex items-center gap-2">👨 Nome Completo</Label>
-                    <Input id="name" name="name" required placeholder="Ex: João da Silva" className="rounded-xl h-12 border-slate-200 bg-white" />
+                    <Input id="name" name="name" required placeholder="Ex: João da Silva" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="font-bold">📱 WhatsApp</Label>
-                      <Input id="phone" name="phone" required placeholder="(34) 99999-9999" className="rounded-xl h-12 border-slate-200" />
+                      <Input id="phone" name="phone" required placeholder="(34) 99999-9999" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                     </div>
                     <div className="space-y-2">
                       <Label className="font-bold">📩 E-mail</Label>
-                      <Input id="email" name="email" type="email" placeholder="email@exemplo.com" className="rounded-xl h-12 border-slate-200" />
+                      <Input id="email" name="email" type="email" placeholder="email@exemplo.com" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label className="font-bold">📍 Endereço / Cidade</Label>
-                    <Input id="address" name="address" placeholder="Bairro e Cidade" className="rounded-xl h-12 border-slate-200" />
+                    <Input id="address" name="address" placeholder="Bairro e Cidade" className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <div className="space-y-2">
                     <Label className="font-bold">🛠 Tipo de Serviço</Label>
-                    <Input id="serviceType" name="serviceType" required placeholder="Ex: Câmeras, Elétrica, etc." className="rounded-xl h-12 border-slate-200" />
+                    <Input id="serviceType" name="serviceType" required placeholder="Ex: Câmeras, Elétrica, etc." className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <Button type="submit" size="lg" disabled={isSubmittingLead} className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-14 text-lg font-bold mt-4 disabled:opacity-60">
                     {isSubmittingLead ? 'ENVIANDO...' : 'ENVIAR E CHAMAR NO WHATSAPP'}
@@ -328,9 +276,8 @@ export default function Home() {
                 </form>
               </DialogContent>
             </Dialog>
-          </motion.div>
         </div>
-      </section>
+      </motion.section>
     </motion.div>
   );
 }

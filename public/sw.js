@@ -1,5 +1,5 @@
 // Service Worker for RA Elétrica & Automação PWA and Offline Support
-const CACHE_NAME = 'ra-electrica-v16';
+const CACHE_NAME = 'ra-electrica-v15';
 const OFFLINE_URL = '/index.html';
 
 // Assets that are critical for offline boot
@@ -9,31 +9,24 @@ const PRECACHE_ASSETS = [
   '/logo.jpg',
 ];
 
-// Allow page to immediately activate a new Service Worker
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-// Install Event - Pre-cache core assets & skip waiting
+// Install Event - Pre-cache core assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Service Worker v16] Pre-caching core assets');
+      console.log('[Service Worker] Pre-caching core assets');
       return cache.addAll(PRECACHE_ASSETS);
     }).then(() => self.skipWaiting())
   );
 });
 
-// Activate Event - Clean all old caches and claim clients immediately
+// Activate Event - Clean old caches and claim clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            console.log('[Service Worker] Cleaning old stale cache:', cache);
+          if (cache.startsWith('ra-electrica-') && cache !== CACHE_NAME) {
+            console.log('[Service Worker] Cleaning old cache:', cache);
             return caches.delete(cache);
           }
         })
@@ -42,7 +35,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch Event - Dynamic network-first strategy with cache fallback
+// Fetch Event - Dynamic cache with network fallback and offline navigation
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -56,7 +49,7 @@ self.addEventListener('fetch', (event) => {
                         url.pathname.includes('hmr') ||
                         url.pathname.includes('vite');
 
-  if (isDevelopment) {
+  if (isDevelopment || url.origin !== self.location.origin) {
     return;
   }
 
@@ -75,13 +68,6 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          if (response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
         .catch(() => {
           console.log('[Service Worker] Navigation offline, serving index.html shell');
           return caches.match(OFFLINE_URL);
@@ -90,30 +76,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static Assets (JS, CSS, fonts, images) - Network First with Cache Fallback
-  // This guarantees updates to UI and text colors are instantly seen without getting stuck in stale cache
+  // Static Assets (CSS, JS, Fonts, Images) - Cache First with Network Fallback
   event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) {
+        // Return from cache, fetch in background to revalidate (Stale-While-Revalidate)
+        fetch(request).then((networkResponse) => {
+          if (networkResponse.status === 200) {
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, networkResponse));
+          }
+        }).catch(() => {/* Ignore network errors during background revalidation */});
+        
+        return cachedResponse;
+      }
+
+      // Fetch from network, then cache and return
+      return fetch(request).then((networkResponse) => {
+        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+          return networkResponse;
         }
-        return networkResponse;
-      })
-      .catch(() => {
-        // When offline, fallback to cache
-        return caches.match(request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          if (request.destination === 'image') {
-            return caches.match('/logo.jpg');
-          }
+
+        const responseToCache = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(request, responseToCache);
         });
-      })
+
+        return networkResponse;
+      }).catch(() => {
+        // Fallback for image requests when offline
+        if (request.destination === 'image') {
+          return caches.match('/logo.jpg');
+        }
+      });
+    })
   );
 });
 
@@ -166,13 +161,14 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
-  const targetUrl = event.notification.data?.url || '/app/agenda';
+  const requested = new URL(event.notification.data?.url || '/app/agenda', self.location.origin);
+  const targetUrl = requested.origin === self.location.origin && requested.pathname.startsWith('/app/') ? requested.href : self.location.origin + '/app/agenda';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       // If a window is already open, focus it and navigate
       for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
           client.focus();
           if ('navigate' in client) {
             return client.navigate(targetUrl);

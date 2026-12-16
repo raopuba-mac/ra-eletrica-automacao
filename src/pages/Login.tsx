@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '../components/ui
 import { motion } from 'motion/react';
 
 export default function Login() {
-  const { user, signIn, error, clearError } = useAuth();
+  const { user, loading, signIn, signingIn, error, clearError } = useAuth();
 
   if (user) {
     return <Navigate to="/app" replace />;
@@ -120,9 +120,10 @@ export default function Login() {
               <Button 
                 className="w-full h-16 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 text-lg font-black tracking-tight shadow-xl transition-all active:scale-[0.98] group" 
                 onClick={signIn}
+                disabled={loading || signingIn}
               >
                 <img src="https://www.google.com/favicon.ico" className="w-6 h-6 mr-3 grayscale group-hover:grayscale-0 transition-all" alt="Google" />
-                Acessar via Google
+                {loading ? 'Restaurando sessão...' : signingIn ? 'Conectando ao Google...' : 'Acessar via Google'}
               </Button>
               
               <div className="flex items-center gap-4 py-2">

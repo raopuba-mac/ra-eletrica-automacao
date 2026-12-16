@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isTrustedPushEndpoint } from '../server/services/pushEndpointPolicy.js';
+const cases: Array<[unknown, boolean]> = [
+  [
+    "https://web.push.apple.com/opaque",
+    true
+  ],
+  [
+    "https://web.push.apple.com/Q%2F",
+    true
+  ],
+  [
+    "https://fcm.googleapis.com/fcm/send/token",
+    true
+  ],
+  [
+    "https://fcm.googleapis.com/wp/token",
+    true
+  ],
+  [
+    "https://android.googleapis.com/gcm/send/token",
+    true
+  ],
+  [
+    "https://updates.push.services.mozilla.com/wpush/v2/token",
+    true
+  ],
+  [
+    "https://wns2-am3p.notify.windows.com/w/?token=abc",
+    true
+  ],
+  [
+    "https://127.0.0.1/x",
+    false
+  ],
+  [
+    "https://169.254.169.254/x",
+    false
+  ],
+  [
+    "https://[::1]/x",
+    false
+  ],
+  [
+    "https://localhost/x",
+    false
+  ],
+  [
+    "http://web.push.apple.com/x",
+    false
+  ],
+  [
+    "https://web.push.apple.com.evil.invalid/x",
+    false
+  ],
+  [
+    "https://web.push.apple.com@evil.invalid/x",
+    false
+  ],
+  [
+    "https://evil.invalid@web.push.apple.com/x",
+    false
+  ],
+  [
+    "https://web.push.apple.com:444/x",
+    false
+  ],
+  [
+    "https://web.push.apple.com/x#fragment",
+    false
+  ],
+  [
+    "https://web.push.apple.com/ x",
+    false
+  ],
+  [
+    "https://web.push.apple.com/",
+    false
+  ],
+  [
+    "https://web.push.apple.com\\@evil.invalid/x",
+    false
+  ],
+  [
+    null,
+    false
+  ]
+];
+for (const [value, expected] of cases) {
+  test('push endpoint ' + String(value), () => assert.equal(isTrustedPushEndpoint(value), expected));
+}

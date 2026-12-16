@@ -129,4 +129,3 @@ export interface CommercialCopilotResult {
   nextActions: CopilotNextAction[];
   suggestedMessages: CopilotSuggestedMessage[];
 }
-

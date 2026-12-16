@@ -1,0 +1,25 @@
+name: Isolated candidate policy emulator
+on:
+  push:
+    branches: [fix/supabase-storage-preview]
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ra-policy --config firebase.policy-emulator.json --only auth,firestore,storage "npx --no-install tsx tests/candidate-policy-emulator.ts && npx --no-install tsx tests/candidate-storage-emulator.ts"
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+          FIREBASE_STORAGE_EMULATOR_HOST: 127.0.0.1:9199

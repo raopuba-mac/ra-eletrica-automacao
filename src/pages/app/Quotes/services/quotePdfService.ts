@@ -1,7 +1,9 @@
 import jsPDF from 'jspdf';
+import { addOfficialPdfLogo, drawOfficialPdfHeaderLine, drawOfficialPdfFooter } from '../../../../lib/officialPdfBrand';
 import autoTable from 'jspdf-autotable';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
+import { isPrivateMedia, resolveOwnerMedia } from '../../../../services/storage/mediaAccess';
 import { Quote, Client, QuoteParsedDescription } from '../types/quote.types';
 
 export const sanitizeForPDF = (text: string): string => {
@@ -17,8 +19,11 @@ export const sanitizeForPDF = (text: string): string => {
 
 export const getBase64ImageFromUrl = async (imageUrl: string): Promise<string> => {
   try {
-    const res = await fetch(imageUrl);
+    const resolvedUrl = isPrivateMedia(imageUrl) ? await resolveOwnerMedia(imageUrl) : imageUrl;
+    const res = await fetch(resolvedUrl);
+    if (!res.ok) throw new Error('Não foi possível carregar a imagem.');
     const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('Anexo não é uma imagem.');
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(reader.result as string);
@@ -83,30 +88,21 @@ export const generateAndShareQuotePDF = async (
     }
   }
 
-  // Fetch and load logo
-  let logoBase64 = '';
-  try {
-    logoBase64 = await getBase64ImageFromUrl('/logo.jpg?v=6');
-  } catch (e) {
-    console.error('Error loading logo', e);
-  }
-
   // Generate PDF
   try {
     const pdf = new jsPDF();
-    
+
     // Config colors and fonts
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(22);
     pdf.setTextColor(15, 23, 42); // slate-900
     pdf.text("ORÇAMENTO PROFISSIONAL", 14, 22);
 
-    if (logoBase64) {
-      try {
-        pdf.addImage(logoBase64, 'JPEG', 166, 10, 30, 30);
-      } catch (e) {
-        console.error("Error drawing logo in PDF", e);
-      }
+    try {
+      await addOfficialPdfLogo(pdf);
+    } catch (error) {
+      console.error('Error drawing official RA logo in PDF', error);
+      alert('Não foi possível inserir a logomarca oficial da RA. O PDF será gerado sem a logo.');
     }
 
     pdf.setFont("helvetica", "normal");
@@ -115,28 +111,30 @@ export const generateAndShareQuotePDF = async (
     pdf.text(`Protocolo: ${quote.id.slice(0, 8).toUpperCase()}`, 14, 30);
     pdf.text(`Data: ${new Date(quote.updatedAt || quote.createdAt || Date.now()).toLocaleDateString('pt-BR')}`, 14, 35);
 
+    drawOfficialPdfHeaderLine(pdf);
+
     // Client Info
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(12);
     pdf.setTextColor(15, 23, 42);
     pdf.text("DADOS DO CLIENTE", 14, 50);
-    
+
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(10);
     pdf.setTextColor(71, 85, 105); // slate-600
     pdf.text(`Nome/Empresa: ${sanitizeForPDF(client.name || '')}`, 14, 57);
     if(client.phone) pdf.text(`Telefone: ${sanitizeForPDF(client.phone || '')}`, 14, 63);
     if(client.email) pdf.text(`E-mail: ${sanitizeForPDF(client.email || '')}`, 14, 69);
-    
+
     let endY = 85;
 
     const showDetails = !parsed.hideDetailedPrices;
 
     if (isJson && parsed.items && parsed.items.length > 0) {
-      const tableColumn = showDetails 
+      const tableColumn = showDetails
         ? ["Item / Serviço", "Qtd", "Preço Unit.", "Total"]
         : ["Item / Serviço", "Qtd"];
-      
+
       const tableRows = parsed.items.map((item: any) => showDetails ? [
         sanitizeForPDF(item.name || ''),
         (item.quantity || 1).toString(),
@@ -166,7 +164,7 @@ export const generateAndShareQuotePDF = async (
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
       pdf.setTextColor(71, 85, 105);
-      
+
       const splitText = pdf.splitTextToSize(sanitizeForPDF(quote.description || ''), 180);
       pdf.text(splitText, 14, endY + 7);
       endY += (splitText.length * 5) + 15;
@@ -175,7 +173,7 @@ export const generateAndShareQuotePDF = async (
     if (parsed.remarks) {
       const splitRemarks = pdf.splitTextToSize(sanitizeForPDF(parsed.remarks), 180);
       const remarksHeight = (splitRemarks.length * 5) + 15;
-      
+
       if (endY + remarksHeight > 275) {
         pdf.addPage();
         endY = 20;
@@ -188,7 +186,7 @@ export const generateAndShareQuotePDF = async (
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
       pdf.setTextColor(71, 85, 105);
-      
+
       pdf.text(splitRemarks, 14, endY + 7);
       endY += remarksHeight;
     }
@@ -209,7 +207,7 @@ export const generateAndShareQuotePDF = async (
       pdf.setFont("helvetica", "normal");
       pdf.setTextColor(71, 85, 105);
       pdf.text(`Subtotal: R$ ${subtotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`, 14, endY);
-      
+
       endY += 7;
       pdf.setFont("helvetica", "bold");
       pdf.setTextColor(225, 29, 72); // rose-600
@@ -221,10 +219,10 @@ export const generateAndShareQuotePDF = async (
     pdf.setFontSize(14);
     pdf.setFont("helvetica", "bold");
     pdf.setTextColor(15, 23, 42);
-    
+
     const totalFormatted = `R$ ${Number(quote.totalAmount || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
     pdf.text(`Total Previsto de Investimento: ${totalFormatted}`, 14, endY);
-    
+
     endY += 10;
 
     if (parsed.applyCashDiscount) {
@@ -235,7 +233,7 @@ export const generateAndShareQuotePDF = async (
       pdf.text(`*Pagamento à vista tem 15% de desconto: R$ ${descAvista.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`, 14, endY);
       endY += 8;
     }
-    
+
     if (parsed.includesMaterial) {
       pdf.setFontSize(11);
       pdf.setFont("helvetica", "bold");
@@ -250,7 +248,7 @@ export const generateAndShareQuotePDF = async (
 
     endY += 15;
 
-    const quotePhotos = parsed.photos || (parsed.photo ? [parsed.photo] : []);
+    const quotePhotos = parsed.photos?.length ? parsed.photos : (parsed.photo ? [parsed.photo] : []);
     if (quotePhotos.length > 0) {
        if (endY > 180) {
            pdf.addPage();
@@ -260,14 +258,14 @@ export const generateAndShareQuotePDF = async (
        pdf.setFont("helvetica", "bold");
        pdf.setTextColor(15, 23, 42);
        pdf.text("REGISTRO FOTOGRÁFICO / IMAGENS DE REFERÊNCIA", 14, endY);
-       
+
        endY += 10;
-       
+
        const imgWidth = 85;
        const imgHeight = 65;
        const gap = 10;
        let currentX = 14;
-       
+
        for (const imgSrc of quotePhotos) {
            if (!imgSrc) continue;
            if (endY + imgHeight > 270) {
@@ -275,15 +273,16 @@ export const generateAndShareQuotePDF = async (
                endY = 20;
                currentX = 14;
            }
-           
+
            try {
                const base64Data = imgSrc.startsWith('http') ? await getBase64ImageFromUrl(imgSrc) : imgSrc;
+               if (!base64Data) throw new Error('Foto indisponível.');
                if (base64Data) {
                  const formatMatch = base64Data.match(/data:image\/([a-zA-Z0-9]+);/);
                  const format = formatMatch ? formatMatch[1].toUpperCase() : 'JPEG';
                  pdf.addImage(base64Data, format === 'JPG' ? 'JPEG' : format, currentX, endY, imgWidth, imgHeight);
                }
-               
+
                if (currentX === 14) {
                    currentX = 14 + imgWidth + gap;
                } else {
@@ -292,50 +291,34 @@ export const generateAndShareQuotePDF = async (
                }
            } catch(e) {
                console.error("Could not add image to PDF", e);
+               throw new Error("Não foi possível incluir todas as fotos no PDF. Tente novamente.");
            }
        }
-       
+
        if (currentX !== 14) {
            endY += imgHeight + gap;
        }
     }
 
-    // Draw footer divider line
-    pdf.setDrawColor(226, 232, 240); // border-slate-200
-    pdf.setLineWidth(0.5);
-    pdf.line(14, 275, 196, 275);
-
-    // Footer texts
-    pdf.setFontSize(8);
-    pdf.setFont("helvetica", "bold");
-    pdf.setTextColor(15, 23, 42); // slate-900 / dark color
-    pdf.text(companyNameFooter, 14, 282);
-    
-    pdf.setFont("helvetica", "normal");
-    pdf.setTextColor(71, 85, 105); // slate-600
-    pdf.text(contactFooter, 105, 282, { align: "center" });
-    pdf.text(emailFooter, 196, 282, { align: "right" });
-
-    pdf.setFontSize(7);
-    pdf.setFont("helvetica", "italic");
-    pdf.setTextColor(148, 163, 184); // slate-400
-    pdf.text("Documento gerado eletronicamente. Aguardando aprovação.", 14, 288);
+    drawOfficialPdfFooter(pdf, companyNameFooter, contactFooter, emailFooter, "Documento gerado eletronicamente. Aguardando aprovação.");
 
     // Save PDF
     pdf.save(`Orçamento_${client.name.replace(/\s+/g, '_')}_${quote.id.slice(0, 5).toUpperCase()}.pdf`);
     showToast("PDF Gerado com sucesso! Baixando arquivo...", "success");
-    
+
   } catch(err) {
     console.error(err);
-    showToast("Erro ao gerar PDF", "error");
+    showToast(err instanceof Error ? err.message : "Erro ao gerar PDF", "error");
+    return;
   }
 
   if (client.phone) {
     const text = `Olá, *${client.name}*! \nEstou enviando em anexo o *Orçamento Profissional* solicitado em formato PDF. \n\n*Protocolo:* ${quote.id.slice(0, 8).toUpperCase()}\n*Valor Total:* R$ ${Number(quote.totalAmount).toLocaleString('pt-BR', {minimumFractionDigits: 2})}\n\nQualquer dúvida estou à disposição!`;
-    const phone = client.phone.replace(/\D/g, '');
+    const digits = client.phone.replace(/\D/g, '');
+    const phone = digits.length === 10 || digits.length === 11 ? '55' + digits : digits;
     if(phone) {
       setTimeout(() => {
-        const url = `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
       }, 1500);
     }

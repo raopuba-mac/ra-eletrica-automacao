@@ -9,7 +9,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, action }: PageHeaderProps) {
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8"
@@ -19,7 +19,7 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
         {description && <p className="text-slate-500 mt-1 text-sm md:text-base font-medium">{description}</p>}
       </div>
       {action && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.1 }}

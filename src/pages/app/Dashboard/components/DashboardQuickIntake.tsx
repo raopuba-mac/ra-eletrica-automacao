@@ -60,9 +60,9 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
               <label className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-[#ca8a04]" /> NOME DO CLIENTE *
               </label>
-              <input 
-                type="text" 
-                value={quickClientName} 
+              <input
+                type="text"
+                value={quickClientName}
                 onChange={e => setQuickClientName(e.target.value)}
                 placeholder="Ex: Carlos Eduardo (Condomínio)"
                 required
@@ -74,9 +74,9 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
               <label className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1">
                 <Phone className="w-3.5 h-3.5 text-[#ca8a04]" /> WHATSAPP / TELEFONE
               </label>
-              <input 
-                type="text" 
-                value={quickClientPhone} 
+              <input
+                type="text"
+                value={quickClientPhone}
                 onChange={e => setQuickClientPhone(e.target.value)}
                 placeholder="Ex: (11) 99999-9999"
                 className="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 focus:border-[#EAB308] focus:bg-white text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#EAB308]/30 transition-all"
@@ -89,9 +89,9 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
               <label className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1">
                 <Wrench className="w-3.5 h-3.5 text-[#ca8a04]" /> O QUE PRECISA SER FEITO? *
               </label>
-              <input 
-                type="text" 
-                value={quickDescription} 
+              <input
+                type="text"
+                value={quickDescription}
                 onChange={e => setQuickDescription(e.target.value)}
                 placeholder="Ex: Instalar 3 refletores de LED na fachada e trocar disjuntor"
                 required
@@ -103,9 +103,9 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
               <label className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-[#ca8a04]" /> ENDEREÇO (OPCIONAL)
               </label>
-              <input 
-                type="text" 
-                value={quickClientAddress} 
+              <input
+                type="text"
+                value={quickClientAddress}
                 onChange={e => setQuickClientAddress(e.target.value)}
                 placeholder="Ex: Av. Paulista, 1000 - Bairro Centro"
                 className="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 focus:border-[#EAB308] focus:bg-white text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#EAB308]/30 transition-all"
@@ -120,8 +120,8 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
                 type="button"
                 onClick={() => setQuickType('os')}
                 className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col gap-2 ${
-                  quickType === 'os' 
-                    ? 'border-[#EAB308] bg-amber-50 text-slate-900 ring-2 ring-[#EAB308]/30' 
+                  quickType === 'os'
+                    ? 'border-[#EAB308] bg-amber-50 text-slate-900 ring-2 ring-[#EAB308]/30'
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -139,8 +139,8 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
                 type="button"
                 onClick={() => setQuickType('quote')}
                 className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col gap-2 ${
-                  quickType === 'quote' 
-                    ? 'border-purple-500 bg-purple-50 text-slate-900 ring-2 ring-purple-500/30' 
+                  quickType === 'quote'
+                    ? 'border-purple-500 bg-purple-50 text-slate-900 ring-2 ring-purple-500/30'
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -156,12 +156,12 @@ export const DashboardQuickIntake: React.FC<DashboardQuickIntakeProps> = ({
             </div>
           </div>
 
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             disabled={isQuickSubmitting || quickSuccess}
             className={`w-full py-7 font-black text-xs uppercase tracking-[0.25em] rounded-2xl shadow-md transition-all h-14 ${
-              quickSuccess 
-                ? 'bg-emerald-600 hover:bg-emerald-600 text-white' 
+              quickSuccess
+                ? 'bg-emerald-600 hover:bg-emerald-600 text-white'
                 : 'bg-[#EAB308] hover:bg-[#ca8a04] text-slate-950 shadow-[#EAB308]/20'
             }`}
           >

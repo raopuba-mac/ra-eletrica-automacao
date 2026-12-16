@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../../../components/AuthProvider';
 import { clientService } from '../services/clientService';
 import { Client, ClientFormData, ToastState } from '../types/client.types';
@@ -13,6 +13,8 @@ const INITIAL_FORM: ClientFormData = {
 
 export function useClients() {
   const { user } = useAuth();
+  const saving = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [form, setForm] = useState<ClientFormData>(INITIAL_FORM);
@@ -70,13 +72,17 @@ export function useClients() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || saving.current) return;
+    const cleanForm = { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), address: form.address.trim() };
+    if (!cleanForm.name) { showToast('Informe o nome do cliente.', 'error'); return; }
+    saving.current = true;
+    setIsSaving(true);
     try {
       if (editingId) {
-        await clientService.updateClient(editingId, form);
+        await clientService.updateClient(editingId, cleanForm);
         showToast(`Cliente "${form.name}" atualizado com sucesso!`);
       } else {
-        await clientService.addClient(user.uid, form);
+        await clientService.addClient(user.uid, cleanForm);
         showToast(`Cliente "${form.name}" cadastrado com sucesso!`);
       }
       setIsDialogOpen(false);
@@ -87,19 +93,12 @@ export function useClients() {
         err?.message || 'Erro de permissão ou dados inválidos ao salvar cliente.',
         'error'
       );
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Excluir este cliente? Esta ação não pode ser desfeita.')) return;
-    try {
-      await clientService.deleteClient(id);
-      showToast('Cliente excluído permanentemente.');
-    } catch (err: any) {
-      console.error(err);
-      showToast('Erro ao excluir cliente: Permissão negada.', 'error');
-    }
-  };
 
   const toggleExpandHistory = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
@@ -126,7 +125,7 @@ export function useClients() {
     handleOpenCreateDialog,
     handleEdit,
     handleSubmit,
-    handleDelete,
+    isSaving,
     toggleExpandHistory,
   };
 }

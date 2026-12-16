@@ -2,15 +2,15 @@ import {
   collection,
   doc,
   addDoc,
-  updateDoc,
-  deleteDoc,
+  runTransaction,
   query,
   where,
   getDocs,
   onSnapshot,
   Unsubscribe,
 } from 'firebase/firestore';
-import { db } from '../../../../lib/firebase';
+import { auth, db } from '../../../../lib/firebase';
+import { financialDayMs, todayFinancialIso, isFinancialDay, validFinancialAmount, isFinancialPaymentMethod } from '../../../../lib/financialIntegrity';
 import {
   FinancialTransaction,
   PaymentMethod,
@@ -18,6 +18,17 @@ import {
 } from '../types/financial.types';
 
 const COLLECTION_NAME = 'financial_transactions';
+
+function ensureOwner(data: any) {
+  if (!auth.currentUser || data?.userId !== auth.currentUser.uid) throw new Error('Lançamento não encontrado.');
+}
+function ensurePending(data: any) {
+  ensureOwner(data);
+  if (data.status !== 'pending') throw new Error('Somente receitas pendentes podem ser alteradas.');
+}
+function ensureAmountAndDate(amount: number, date: number) {
+  if (!validFinancialAmount(amount) || !isFinancialDay(date)) throw new Error('Confira o valor e a data de vencimento.');
+}
 
 export const financialService = {
   /**
@@ -87,6 +98,22 @@ export const financialService = {
     userId: string,
     data: Omit<FinancialTransaction, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
   ): Promise<string> {
+    if (!auth.currentUser || auth.currentUser.uid !== userId) throw new Error('Sessão inválida.');
+    ensureAmountAndDate(data.amount, data.dueDate);
+    if (!data.description.trim() || data.description.trim().length > 500) throw new Error('Informe uma descrição válida.');
+    if (data.status !== 'pending' || data.type !== 'income') throw new Error('Nova receita deve estar pendente.');
+    if (data.origin === 'service_order') {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/financial/os-receivable', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ orderId: data.originId, description: data.description, category: data.category,
+          amount: data.amount, dueDate: data.dueDate, paymentMethod: data.paymentMethod, notes: data.notes }),
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.id !== 'string') throw new Error(result.message || 'Não foi possível gerar a receita. Tente novamente.');
+      return result.id;
+    }
+    if (data.origin !== 'manual') throw new Error('Origem financeira não suportada.');
     const now = Date.now();
     const payload = {
       userId,
@@ -135,7 +162,14 @@ export const financialService = {
     if (data.paymentDate !== undefined)
       payload.paymentDate = data.paymentDate ? Number(data.paymentDate) : null;
 
-    await updateDoc(docRef, payload);
+    if (data.status !== undefined || data.paymentDate !== undefined) throw new Error('Use a operação de confirmação de pagamento.');
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      ensurePending(snap.data());
+      ensureAmountAndDate(Number(payload.amount ?? snap.data()?.amount), Number(payload.dueDate ?? snap.data()?.dueDate));
+      if (payload.description !== undefined && (!payload.description.trim() || payload.description.length > 500)) throw new Error('Descrição inválida.');
+      tx.update(docRef, payload);
+    });
   },
 
   /**
@@ -147,11 +181,15 @@ export const financialService = {
     paymentMethod: PaymentMethod
   ): Promise<void> {
     const docRef = doc(db, COLLECTION_NAME, id);
-    await updateDoc(docRef, {
-      status: 'paid',
-      paymentDate: paymentDateMs,
-      paymentMethod,
-      updatedAt: Date.now(),
+    if (!isFinancialDay(paymentDateMs) || paymentDateMs > financialDayMs(todayFinancialIso()) || !isFinancialPaymentMethod(paymentMethod)) throw new Error('Data ou forma de pagamento inválida.');
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      const data = snap.data();
+      ensureOwner(data);
+      if (data?.status === 'paid' && data.paymentDate === paymentDateMs && data.paymentMethod === paymentMethod) return;
+      ensurePending(data);
+      if (!validFinancialAmount(Number(data?.amount))) throw new Error('Valor financeiro inválido.');
+      tx.update(docRef, { status: 'paid', paymentDate: paymentDateMs, paymentMethod, updatedAt: Date.now() });
     });
   },
 
@@ -160,9 +198,13 @@ export const financialService = {
    */
   async cancelTransaction(id: string): Promise<void> {
     const docRef = doc(db, COLLECTION_NAME, id);
-    await updateDoc(docRef, {
-      status: 'canceled',
-      updatedAt: Date.now(),
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      const data = snap.data();
+      ensureOwner(data);
+      if (data?.status === 'canceled') return;
+      ensurePending(data);
+      tx.update(docRef, { status: 'canceled', updatedAt: Date.now() });
     });
   },
 
@@ -170,8 +212,7 @@ export const financialService = {
    * Permanently delete a transaction.
    */
   async deleteTransaction(id: string): Promise<void> {
-    const docRef = doc(db, COLLECTION_NAME, id);
-    await deleteDoc(docRef);
+    throw new Error('Exclusão definitiva de lançamentos desativada. Cancele apenas receitas pendentes.');
   },
 
   /**

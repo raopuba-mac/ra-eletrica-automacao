@@ -1,16 +1,32 @@
 import rateLimit from 'express-rate-limit';
 
-/**
- * Rate limiter middleware for public AI routes.
- * Limits each IP to 30 requests per 15 minutes to prevent abuse while allowing normal usage.
- */
 export const aiRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 30, // 30 requests per window
-  standardHeaders: 'draft-6',
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
     error: 'RATE_LIMIT_EXCEEDED',
-    message: 'O limite de requisições do assistente foi atingido temporariamente. Por favor, aguarde alguns minutos e tente novamente.',
+    message: 'O limite de requisições do assistente foi atingido temporariamente. Aguarde alguns minutos e tente novamente.',
   },
+});
+
+const publicLimitMessage = {
+  error: 'RATE_LIMIT_EXCEEDED',
+  message: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.',
+};
+
+export const publicLeadRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: publicLimitMessage,
+});
+
+export const publicOsReadRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: publicLimitMessage,
+});
+
+export const publicOsSignRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: publicLimitMessage,
 });

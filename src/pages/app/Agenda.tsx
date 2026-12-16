@@ -7,7 +7,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogDescription,
 } from '../../components/ui/dialog';
 import { PageHeader } from '../../components/PageHeader';
 import { useAgenda } from './Agenda/hooks/useAgenda';
@@ -27,9 +27,18 @@ export default function Agenda() {
     form,
     setForm,
     notificationPermission,
+    isIosNonPwa,
+    pushStatusMessage,
+    pushRegistered,
+    pushBusy,
+    saving,
+    formError,
+    loadError,
     requestNotificationPermission,
     testPushNotification,
     resetForm,
+    editingEventId,
+    startEditing,
     handleSubmit,
     confirmDelete,
   } = useAgenda();
@@ -40,30 +49,27 @@ export default function Agenda() {
         title="Agenda"
         description="Organize seus serviços, visitas técnicas e lembretes com facilidade."
         action={
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger
-              render={
-                <Button
-                  size="lg"
-                  className="shadow-lg shadow-blue-600/20"
-                  onClick={() => resetForm()}
-                >
-                  <Plus className="w-4 h-4 mr-2" /> Novo Evento
-                </Button>
-              }
-            />
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter text-slate-900 border-b pb-2">
-                  Agendar Compromisso
-                </DialogTitle>
-              </DialogHeader>
-              <AgendaForm form={form} setForm={setForm} onSubmit={handleSubmit} />
-            </DialogContent>
-          </Dialog>
+          <Button type="button" size="lg" className="shadow-lg shadow-blue-600/20 cursor-pointer" onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+            <Plus className="w-4 h-4 mr-2" /> Novo Evento
+          </Button>
         }
       />
 
+      <Dialog open={isDialogOpen} onOpenChange={(open) => {
+        if (saving) return;
+        setIsDialogOpen(open);
+        if (!open) resetForm();
+      }}>
+        <DialogContent className="sm:max-w-[500px] max-h-[85dvh] overflow-y-auto bg-white text-slate-900">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black text-slate-900">{editingEventId ? 'Editar Compromisso' : 'Agendar Compromisso'}</DialogTitle>
+            <DialogDescription>Preencha a data, o horário e as opções de lembrete.</DialogDescription>
+          </DialogHeader>
+          <AgendaForm form={form} setForm={setForm} onSubmit={handleSubmit} isEditing={Boolean(editingEventId)} saving={saving} error={formError} />
+        </DialogContent>
+      </Dialog>
+
+      {loadError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-900">Não foi possível carregar a agenda. Atualize a página para tentar novamente.</p>}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Left Side: Bento stats and Push Trigger configs widget */}
         <div className="lg:col-span-1 space-y-6">
@@ -71,6 +77,10 @@ export default function Agenda() {
             notificationPermission={notificationPermission}
             onRequestPermission={requestNotificationPermission}
             onTestPush={testPushNotification}
+            isIosNonPwa={isIosNonPwa}
+            pushStatusMessage={pushStatusMessage}
+            pushRegistered={pushRegistered}
+            pushBusy={pushBusy}
           />
           <AgendaStatsCard events={events} />
         </div>
@@ -84,11 +94,12 @@ export default function Agenda() {
                 evt={evt}
                 index={i}
                 onDeleteRequest={(target) => setEventToDelete(target)}
+                onEdit={startEditing}
               />
             ))}
           </AnimatePresence>
 
-          {events.length === 0 && (
+          {!loadError && events.length === 0 && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

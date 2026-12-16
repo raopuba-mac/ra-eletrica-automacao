@@ -1,4 +1,5 @@
 import React from 'react';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { motion } from 'motion/react';
 import { User as UserIcon, Printer, Trash2, Edit, Send, DollarSign, CheckCircle2, ExternalLink } from 'lucide-react';
 import { Button } from '../../../../components/ui/button';
@@ -41,7 +42,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
   const statusCfg = derivedStatus ? STATUS_CONFIG[derivedStatus] : null;
 
   return (
-    <motion.div 
+    <motion.div
       layout
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -49,7 +50,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
       className="group bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden hover:shadow-2xl hover:shadow-slate-200/50 hover:border-slate-200 transition-all flex flex-col relative"
     >
       <div className={`h-2 w-full ${topColorClass}`} />
-      
+
       <div className="p-8 md:p-10 flex-1 flex flex-col">
         <div className="flex justify-between items-start mb-8">
           <div className="space-y-3">
@@ -76,7 +77,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
              {order.description}
            </p>
         </div>
-        
+
         {/* Visual Documentation Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
             {/* Photos Preview */}
@@ -88,7 +89,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
                <div className="grid grid-cols-2 gap-2">
                   {(order.photos || []).slice(0, 2).map((file: string, i: number) => (
                      <div key={i} className="aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 group/img">
-                        <img src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Antes ${i}`} />
+                        <PrivateMedia src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Antes ${i}`} />
                      </div>
                   ))}
                   {(!order.photos || order.photos.length === 0) && (
@@ -105,7 +106,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
                <div className="grid grid-cols-2 gap-2">
                   {(order.photosAfter || []).slice(0, 2).map((file: string, i: number) => (
                      <div key={i} className="aspect-square rounded-2xl overflow-hidden bg-emerald-50 border border-emerald-100 group/img">
-                        <img src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Depois ${i}`} />
+                        <PrivateMedia src={file} className="w-full h-full object-cover transition-transform group-hover/img:scale-110" alt={`Depois ${i}`} />
                      </div>
                   ))}
                   {(!order.photosAfter || order.photosAfter.length === 0) && (
@@ -224,7 +225,7 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
                  R$ {order.finalPrice ? Number(order.finalPrice).toLocaleString('pt-BR', {minimumFractionDigits: 2}) : '0,00'}
               </span>
            </div>
-           
+
            <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl hover:bg-slate-100 hover:text-primary text-slate-300 transition-colors mr-2" onClick={() => onGeneratePdf(order)} title="Gerar PDF da OS">
                   <Printer className="w-5 h-5" />
@@ -236,9 +237,9 @@ export const ServiceOrderCard: React.FC<ServiceOrderCardProps> = ({
                   <Edit className="w-5 h-5" />
                </Button>
                {(order.status === 'completed' || (financialTransaction && financialTransaction.status !== 'paid')) && (
-                 <Button 
+                 <Button
                    onClick={() => onShareWhatsApp(order, financialTransaction)}
-                   className="h-12 px-6 bg-[#25D366] hover:bg-[#1DA851] text-white font-black text-[10px] uppercase tracking-widest rounded-2xl shadow-xl shadow-green-500/20 italic translate-y-[-2px] active:translate-y-[0]" 
+                   className="h-12 px-6 bg-[#25D366] hover:bg-[#1DA851] text-white font-black text-[10px] uppercase tracking-widest rounded-2xl shadow-xl shadow-green-500/20 italic translate-y-[-2px] active:translate-y-[0]"
                  >
                    <Send className="w-4 h-4 mr-2" /> Cobrar OS
                  </Button>

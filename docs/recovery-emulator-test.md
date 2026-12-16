@@ -1,0 +1,3 @@
+# Firestore emulator recovery test
+
+The separate CI workflow runs only against demo-ra-recovery with a loopback-only emulator at 127.0.0.1:8188. No deployed project configuration, credentials, or real user data are used. Admin SDK transaction adapter is test-only. The emulator rules deny all client access; Admin intentionally bypasses them, so this test does not validate deployed rules, authenticated API authorization, or UI confirmation. Those are separate release gates. The app remains read-only for backup checks. The integration test checks creation, overwrite protection, cross-owner collision, concurrent creation, and rejection of a foreign owner. Review CI outcome before declaring emulator validation successful.

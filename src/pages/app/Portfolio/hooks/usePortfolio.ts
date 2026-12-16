@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../../components/AuthProvider';
-import { portfolioService } from '../services/portfolioService';
+import { portfolioService, portfolioUploadsEnabled } from '../services/portfolioService';
 import {
   PortfolioItem,
   PortfolioFormData,
@@ -19,7 +19,7 @@ export function usePortfolio() {
     title: '',
     description: '',
     category: '',
-    isPublic: true,
+    isPublic: !portfolioUploadsEnabled,
   });
   const [photo, setPhoto] = useState<string | null>(null);
   const [mediaUrlsText, setMediaUrlsText] = useState('');
@@ -30,6 +30,7 @@ export function usePortfolio() {
   const [categoryPhotos, setCategoryPhotos] = useState<
     Record<string, string>
   >({});
+  const [previewCategoryIds, setPreviewCategoryIds] = useState<string[]>([]);
   const [isUploadingCategory, setIsUploadingCategory] = useState<
     string | null
   >(null);
@@ -59,6 +60,8 @@ export function usePortfolio() {
   useEffect(() => {
     if (!user) {
       setItems([]);
+      setCategoryPhotos({});
+      setPreviewCategoryIds([]);
       return;
     }
 
@@ -66,8 +69,9 @@ export function usePortfolio() {
       setItems(data);
     });
 
-    const unsubCats = portfolioService.subscribeToCategoryImages((cats) => {
+    const unsubCats = portfolioService.subscribeToCategoryImages((cats, previewIds) => {
       setCategoryPhotos(cats);
+      setPreviewCategoryIds(previewIds);
     });
 
     return () => {
@@ -77,6 +81,7 @@ export function usePortfolio() {
   }, [user]);
 
   const handleCategoryPhotoUpload = async (id: string, file: File) => {
+    if (!user?.uid || isUploadingCategory) return;
     setIsUploadingCategory(id);
     try {
       const userId = user?.uid || 'anonymous';
@@ -90,6 +95,20 @@ export function usePortfolio() {
     }
   };
 
+  const handleRestoreCategoryPhoto = async (id: string) => {
+    if (!user?.uid || isUploadingCategory || !previewCategoryIds.includes(id)) return;
+    if (!window.confirm('Restaurar a capa original desta categoria? A foto de teste não será apagada do armazenamento.')) return;
+    setIsUploadingCategory(id);
+    try {
+      await portfolioService.restoreCategoryPhoto(user.uid, id);
+      showToast('Capa original restaurada!');
+    } catch (err: any) {
+      showToast(err.message || 'Não foi possível restaurar a capa.', 'error');
+    } finally {
+      setIsUploadingCategory(null);
+    }
+  };
+
   const processFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
     if (fileArray.length === 0) return;
@@ -97,20 +116,26 @@ export function usePortfolio() {
     let currentPhoto = photo;
     let currentMediaText = mediaUrlsText;
 
-    const imageFiles = fileArray.filter((f) => f.type.startsWith('image/'));
-    const userId = user?.uid || 'anonymous';
+    if (!user?.uid || isSaving) return;
+    const imageFiles = fileArray.filter((f) => f.type.startsWith('image/') || (portfolioUploadsEnabled && ['video/mp4', 'video/quicktime', 'video/webm'].includes(f.type)));
+    if (imageFiles.length !== fileArray.length) showToast('Arquivos não suportados foram ignorados.', 'error');
+    const userId = user.uid;
 
     setIsSaving(true);
     for (let i = 0; i < imageFiles.length; i++) {
       const file = imageFiles[i];
+      if (parseMediaUrlsText(currentMediaText).length >= 50 && (currentPhoto || !file.type.startsWith('image/'))) {
+        showToast('Limite de 50 mídias adicionais por projeto.', 'error');
+        break;
+      }
       try {
-        const downloadUrl = await portfolioService.uploadProjectImage(
+        const downloadUrl = await portfolioService.uploadProjectMedia(
           userId,
           editingId,
           file
         );
 
-        if (!currentPhoto && i === 0) {
+        if (!currentPhoto && file.type.startsWith('image/')) {
           currentPhoto = downloadUrl;
           setPhoto(downloadUrl);
         } else {
@@ -122,7 +147,7 @@ export function usePortfolio() {
       } catch (err: any) {
         console.error('Error processing file', file.name, err);
         showToast(
-          err.message || 'Erro ao enviar imagem ao Firebase Storage.',
+          err.message || 'Erro ao enviar mídia.',
           'error'
         );
       }
@@ -157,7 +182,7 @@ export function usePortfolio() {
   };
 
   const resetForm = () => {
-    setForm({ title: '', description: '', category: '', isPublic: true });
+    setForm({ title: '', description: '', category: '', isPublic: !portfolioUploadsEnabled });
     setPhoto(null);
     setMediaUrlsText('');
     setEditingId(null);
@@ -255,12 +280,14 @@ export function usePortfolio() {
     activeTab,
     setActiveTab,
     categoryPhotos,
+    previewCategoryIds,
     isUploadingCategory,
     isDragging,
     isSaving,
     toast,
     setToast,
     handleCategoryPhotoUpload,
+    handleRestoreCategoryPhoto,
     handleDrag,
     handleDrop,
     handlePhotoUpload,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   PaymentMethod,
   PaymentFormData,
 } from '../types/financial.types';
-import { formatCurrency, timestampToIso } from '../utils/financialUtils';
+import { formatCurrency, todayFinancialIso } from '../utils/financialUtils';
 
 interface FinancialPayModalProps {
   isOpen: boolean;
@@ -28,17 +28,18 @@ export const FinancialPayModal: React.FC<FinancialPayModalProps> = ({
   onConfirmPay,
 }) => {
   const [formData, setFormData] = useState<PaymentFormData>({
-    paymentDate: timestampToIso(Date.now()),
+    paymentDate: todayFinancialIso(),
     paymentMethod: 'pix',
   });
 
   const [loading, setLoading] = useState(false);
+  const submitLock = useRef(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setFormData({
-        paymentDate: timestampToIso(Date.now()),
+        paymentDate: todayFinancialIso(),
         paymentMethod: transaction?.paymentMethod || 'pix',
       });
       setErrorMsg('');
@@ -49,13 +50,15 @@ export const FinancialPayModal: React.FC<FinancialPayModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLock.current) return;
     setErrorMsg('');
 
-    if (!formData.paymentDate) {
-      setErrorMsg('Informe a data em que o valor foi recebido.');
+    if (!formData.paymentDate || formData.paymentDate > todayFinancialIso()) {
+      setErrorMsg('Informe uma data de recebimento válida, sem data futura.');
       return;
     }
 
+    submitLock.current = true;
     try {
       setLoading(true);
       await onConfirmPay(formData);
@@ -64,6 +67,7 @@ export const FinancialPayModal: React.FC<FinancialPayModalProps> = ({
       console.error('Error recording payment:', err);
       setErrorMsg(err.message || 'Erro ao registrar pagamento.');
     } finally {
+      submitLock.current = false;
       setLoading(false);
     }
   };
@@ -120,6 +124,7 @@ export const FinancialPayModal: React.FC<FinancialPayModalProps> = ({
             </label>
             <input
               type="date"
+              max={todayFinancialIso()}
               value={formData.paymentDate}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, paymentDate: e.target.value }))

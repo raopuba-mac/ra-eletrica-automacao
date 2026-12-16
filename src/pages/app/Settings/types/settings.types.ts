@@ -33,6 +33,7 @@ export interface BackupNormalizedData {
 }
 
 export interface BackupPreviewSummary {
+  userId: string;
   version: number | string;
   app: string;
   exportedAt: string;
@@ -42,9 +43,10 @@ export interface BackupPreviewSummary {
 }
 
 export interface RestorationResult {
-  restoredCount: number;
-  failedCount: number;
-  breakdown: Record<string, number>;
+  existingCount: number;
+  missingCount: number;
+  unknownCount: number;
+  breakdown: Record<string, { existing: number; missing: number; unknown: number }>;
 }
 
 export interface BackupData {

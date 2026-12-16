@@ -1,0 +1,31 @@
+name: Qualidade RA ERP Preview
+
+on:
+  push:
+    branches:
+      - preview/ra-erp-5.0
+      - fix/supabase-storage-preview
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Testes unitários isolados (sem banco ou credenciais)
+        run: npx --no-install tsx --test tests/*.test.ts
+      - name: Tipagem
+        if: ${{ !cancelled() }}
+        run: npx --no-install tsc --noEmit
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build

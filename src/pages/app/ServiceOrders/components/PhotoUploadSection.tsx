@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import PrivateMedia from '../../../../components/PrivateMedia';
 import { Camera, Trash2, Loader2 } from 'lucide-react';
 import { Label } from '../../../../components/ui/label';
 import { cn } from '../../../../lib/utils';
 import { storageService } from '../../../../services/storage/storageService';
 import { useAuth } from '../../../../components/AuthProvider';
+import { runStorageDiagnostic, storageDiagnosticAvailable } from '../../../../services/storage/storageDiagnostic';
 
 interface PhotoUploadSectionProps {
   label: string;
@@ -12,6 +14,7 @@ interface PhotoUploadSectionProps {
   accentColor?: 'yellow' | 'emerald';
   type?: 'before' | 'after';
   orderId?: string;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
@@ -20,57 +23,79 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
   onChangeAttachments,
   accentColor = 'yellow',
   type = 'before',
-  orderId
+  orderId,
+  onUploadingChange
 }) => {
   const { user } = useAuth();
   const [isDragging, setIsDragging] = useState(false);
+  const uploadLock = useRef(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [diagnosticRunning, setDiagnosticRunning] = useState(false);
+  const [diagnosticResult, setDiagnosticResult] = useState('');
+
+  const testStorage = async () => {
+    setDiagnosticRunning(true);
+    setDiagnosticResult('');
+    try {
+      setDiagnosticResult(await runStorageDiagnostic());
+    } catch (error) {
+      setDiagnosticResult(error instanceof Error ? error.message : 'Falha no diagnóstico.');
+    } finally {
+      setDiagnosticRunning(false);
+    }
+  };
 
   const processUploadedFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
-    if (fileArray.length === 0) return;
+    if (fileArray.length === 0 || uploadLock.current) return;
 
+    if (!user?.uid) {
+      alert('Faça login novamente para enviar anexos.');
+      return;
+    }
+
+    uploadLock.current = true;
     setIsUploading(true);
-    const userId = user?.uid || 'anonymous';
-    const folderPath = storageService.getServiceOrderPath(userId, orderId || 'draft', type);
+    onUploadingChange?.(true);
+    const folderPath = storageService.getServiceOrderPath(user.uid, orderId || 'draft', type);
 
+    const newUrls: string[] = [];
+    const errors: string[] = [];
     try {
-      const newUrls: string[] = [];
       for (const file of fileArray) {
         try {
           if (file.type.startsWith('image/')) {
-            const downloadUrl = await storageService.prepareAndUploadImage(file, folderPath, 900, 900, 0.7);
+            const downloadUrl = await storageService.prepareAndUploadImage(file, folderPath, 1200, 1200);
             newUrls.push(downloadUrl);
-          } else if (file.type.startsWith('video/')) {
-            const reader = new FileReader();
-            await new Promise<void>((resolve) => {
-              reader.onload = (event) => {
-                const result = event.target?.result as string;
-                if (result) newUrls.push(result);
-                resolve();
-              };
-              reader.readAsDataURL(file);
-            });
+          } else if (['video/mp4', 'video/quicktime', 'video/webm'].includes(file.type)) {
+            const downloadUrl = await storageService.uploadServiceOrderVideo(file, folderPath);
+            newUrls.push(downloadUrl);
+          } else {
+            throw new Error('Formato não permitido. Use imagens ou vídeos MP4, MOV e WEBM.');
           }
         } catch (err: any) {
-          console.error("Failed to upload image:", err);
-          alert(err.message || 'Erro ao enviar imagem.');
+          console.error('Falha ao enviar anexo da Ordem de Serviço:', err);
+          errors.push(`${file.name}: ${err.message || 'falha no envio'}`);
         }
       }
 
       if (newUrls.length > 0) {
         onChangeAttachments([...attachments, ...newUrls]);
       }
+      if (errors.length > 0) {
+        alert(`Não foi possível enviar todos os arquivos:\n${errors.join('\n')}`);
+      }
     } finally {
+      uploadLock.current = false;
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      await processUploadedFiles(e.target.files);
-      e.target.value = '';
-    }
+    const files = Array.from(e.currentTarget.files || []);
+    e.currentTarget.value = '';
+    await processUploadedFiles(files);
   };
 
   const removeAttachment = (index: number) => {
@@ -104,19 +129,29 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
         <span>{label}</span>
         {isUploading && (
           <span className="flex items-center gap-1.5 text-amber-400 text-[9px] normal-case not-italic animate-pulse">
-            <Loader2 className="w-3 h-3 animate-spin" /> Enviando ao Firebase Storage...
+            <Loader2 className="w-3 h-3 animate-spin" /> Enviando anexo...
           </span>
         )}
       </Label>
+      {type === 'before' && user?.uid && storageDiagnosticAvailable() && (
+        <div className="rounded-xl border border-slate-700 p-3 text-xs text-slate-200">
+          <button type="button" disabled={diagnosticRunning || isUploading} onClick={testStorage}
+            className="rounded-lg bg-slate-700 px-3 py-2 font-semibold text-white disabled:opacity-50">
+            {diagnosticRunning ? 'Testando Supabase...' : 'Testar armazenamento Supabase'}
+          </button>
+          <p className="mt-2 text-slate-400">Teste isolado com uma imagem gerada automaticamente. Não altera a OS.</p>
+          {diagnosticResult && <p role="status" className="mt-2 whitespace-pre-wrap break-words">{diagnosticResult}</p>}
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div 
+        <div
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
           onDrop={handleDrop}
           className={cn(
             "relative border-4 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center group transition-all cursor-pointer",
-            isDragging 
+            isDragging
               ? isEmerald
                 ? "border-emerald-500 bg-emerald-500/10 scale-[1.02] shadow-xl"
                 : "border-[#EAB308] bg-[#EAB308]/10 scale-[1.02] shadow-xl"
@@ -130,44 +165,41 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
             <Loader2 className="w-10 h-10 mb-4 animate-spin text-[#EAB308]" />
           ) : (
             <Camera className={cn(
-              "w-10 h-10 mb-4 transition-all duration-300", 
-              isDragging 
-                ? isEmerald ? "text-emerald-400 scale-110" : "text-[#EAB308] scale-110" 
-                : isEmerald 
+              "w-10 h-10 mb-4 transition-all duration-300",
+              isDragging
+                ? isEmerald ? "text-emerald-400 scale-110" : "text-[#EAB308] scale-110"
+                : isEmerald
                   ? "text-slate-600 group-hover:text-emerald-400 group-hover:scale-110"
                   : "text-slate-600 group-hover:text-[#EAB308] group-hover:scale-110"
             )} />
           )}
           <span className={cn(
-            "text-[10px] font-black uppercase tracking-widest transition-all duration-300", 
-            isDragging 
-              ? isEmerald ? "text-emerald-400 font-black" : "text-[#EAB308] font-black" 
+            "text-[10px] font-black uppercase tracking-widest transition-all duration-300",
+            isDragging
+              ? isEmerald ? "text-emerald-400 font-black" : "text-[#EAB308] font-black"
               : isEmerald
                 ? "text-slate-400 group-hover:text-emerald-400"
                 : "text-slate-400 group-hover:text-[#EAB308]"
           )}>
             {isUploading ? "Enviando Imagem..." : "Arraste ou Clique"}
           </span>
-          <input 
-            type="file" 
-            accept="image/*,video/*" 
-            multiple 
+          <input
+            type="file"
+            accept="image/*,video/mp4,video/quicktime,video/webm"
+            multiple
             disabled={isUploading}
-            onChange={handleFileUpload} 
+            onChange={handleFileUpload}
             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
         </div>
-        
+
         <div className="grid grid-cols-2 gap-2">
           {attachments.map((file, idx) => (
             <div key={idx} className="relative group aspect-square rounded-2xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900">
-              {file.startsWith('data:video/') ? (
-                <embed src={file} className="w-full h-full object-cover" />
-              ) : (
-                <img src={file} className="w-full h-full object-cover" alt={`Evidence ${idx}`} referrerPolicy="no-referrer" />
-              )}
+              <PrivateMedia src={file} className="w-full h-full object-cover" alt={`Evidência ${idx + 1}`} />
               <button
                 type="button"
+                disabled={isUploading}
                 onClick={() => removeAttachment(idx)}
                 className="absolute inset-0 bg-rose-600/90 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
               >

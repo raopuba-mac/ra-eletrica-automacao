@@ -53,16 +53,16 @@ export const RestoreConfirmationModal: React.FC<
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isRestoring && onClose()}>
-      <DialogContent className="max-w-lg p-6 rounded-2xl bg-slate-900 border border-slate-800 text-slate-100 shadow-2xl">
+      <DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto p-6 rounded-2xl bg-slate-900 border border-slate-800 text-slate-100 shadow-2xl">
         <DialogHeader className="gap-2">
           <div className="flex items-center gap-2 text-amber-400 font-semibold text-lg">
             <AlertTriangle className="w-5 h-5" />
             <DialogTitle className="text-xl font-bold text-slate-100">
-              Confirmar Restauração de Backup
+              Conferência de Backup V2
             </DialogTitle>
           </div>
           <DialogDescription className="text-sm text-slate-400">
-            Confira o resumo dos dados identificados no arquivo de backup antes de prosseguir com a restauração.
+            Confira o resumo do arquivo. A próxima etapa apenas compara os IDs com os registros da sua conta.
           </DialogDescription>
         </DialogHeader>
 
@@ -108,7 +108,7 @@ export const RestoreConfirmationModal: React.FC<
 
           {/* Total Badge */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-200 text-sm font-semibold">
-            <span>Total de Registros a Restaurar:</span>
+            <span>Total de Registros no Arquivo:</span>
             <span className="text-base font-bold bg-amber-500/20 px-3 py-1 rounded-lg text-amber-300">
               {counts.total} itens
             </span>
@@ -118,9 +118,9 @@ export const RestoreConfirmationModal: React.FC<
           <div className="text-xs text-slate-400 bg-slate-800/40 p-3 rounded-lg border border-slate-700/40 leading-relaxed">
             <p className="font-medium text-slate-300 mb-1 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              Modo de Restauração Seguro (Mesclar / Importar):
+              Modo de conferência — somente leitura:
             </p>
-            Os dados serão incorporados à sua conta. Registros existentes com o mesmo ID serão atualizados e os vínculos entre Ordens de Serviço e Financeiro serão preservados. Nenhum dado existente será excluído.
+            Nenhum registro será criado, atualizado ou excluído. A conferência identifica os IDs já existentes e os não encontrados na sua conta. A recuperação de dados ausentes ainda não está habilitada.
           </div>
         </div>
 
@@ -144,10 +144,10 @@ export const RestoreConfirmationModal: React.FC<
             {isRestoring ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Restaurando Dados...
+                Conferindo Dados...
               </>
             ) : (
-              'Confirmar e Restaurar Dados'
+              'Conferir sem alterar dados'
             )}
           </Button>
         </DialogFooter>

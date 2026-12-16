@@ -41,6 +41,9 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
   });
   const [attachments, setAttachments] = useState<string[]>([]);
   const [attachmentsAfter, setAttachmentsAfter] = useState<string[]>([]);
+  const [isUploadingBefore, setIsUploadingBefore] = useState(false);
+  const [isUploadingAfter, setIsUploadingAfter] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (editingOrder) {
@@ -70,8 +73,14 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(form, attachments, attachmentsAfter);
-    onOpenChange(false);
+    if (isUploadingBefore || isUploadingAfter || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await onSubmit(form, attachments, attachmentsAfter);
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -80,8 +89,8 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
     }}>
       <DialogTrigger
         render={
-          <Button onClick={onOpenCreate} className="h-14 px-8 font-black uppercase tracking-widest bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] rounded-2xl shadow-2xl shadow-[#EAB308]/20 italic">
-            <Plus className="w-5 h-5 mr-3" /> Abrir Chamado
+          <Button onClick={onOpenCreate} className="h-11 px-4 font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-md">
+            <Plus className="w-5 h-5 mr-3" /> Nova OS
           </Button>
         }
       />
@@ -93,7 +102,7 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
                <h2 className="text-3xl font-black italic tracking-tighter uppercase text-white">{editingOrder ? 'Ajustar OS' : 'Protocolar OS'}</h2>
             </div>
          </div>
-         
+
          <form onSubmit={handleSubmit} className="p-8 space-y-8 overflow-y-auto max-h-[calc(85vh-120px)] custom-scrollbar bg-[#1E293B]">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -109,7 +118,7 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div className="space-y-2">
                 <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Status Operacional</Label>
                 <Select onValueChange={(val: ServiceOrderStatus) => setForm({...form, status: val})} value={form.status}>
@@ -127,32 +136,32 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Data Agendada</Label>
-                <Input 
+                <Input
                   className="h-14 border-slate-800 bg-[#0B0F19] text-white rounded-2xl"
-                  type="date" 
-                  value={form.scheduledDate} 
-                  onChange={e => setForm({...form, scheduledDate: e.target.value})} 
+                  type="date"
+                  value={form.scheduledDate}
+                  onChange={e => setForm({...form, scheduledDate: e.target.value})}
                 />
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Janela de Horário</Label>
-                <Input 
+                <Input
                   className="h-14 border-slate-800 bg-[#0B0F19] text-white rounded-2xl"
-                  type="time" 
-                  value={form.scheduledTime} 
-                  onChange={e => setForm({...form, scheduledTime: e.target.value})} 
+                  type="time"
+                  value={form.scheduledTime}
+                  onChange={e => setForm({...form, scheduledTime: e.target.value})}
                 />
               </div>
             </div>
 
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-slate-300 uppercase tracking-widest pl-1">Memorial Descritivo / Defeito *</Label>
-              <Textarea 
+              <Textarea
                 className="min-h-[120px] border-slate-800 bg-[#0B0F19] text-white rounded-2xl p-4 focus:ring-[#EAB308] resize-none italic font-medium placeholder:text-slate-500"
-                value={form.description} 
-                onChange={e => setForm({...form, description: e.target.value})} 
+                value={form.description}
+                onChange={e => setForm({...form, description: e.target.value})}
                 placeholder="Descreva o serviço a ser realizado ou o problema relatado..."
-                required 
+                required
               />
             </div>
 
@@ -163,10 +172,11 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
               accentColor="yellow"
               type="before"
               orderId={editingOrder?.id}
+              onUploadingChange={setIsUploadingBefore}
             />
 
             {form.status === 'completed' && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-8 pt-8 border-t border-slate-800"
@@ -175,12 +185,12 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
                    <Label className="text-[10px] font-black text-emerald-400 uppercase tracking-widest pl-1 italic">Valor da Entrega (Investimento Final)</Label>
                    <div className="relative">
                       <div className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-emerald-400 italic">R$</div>
-                      <Input 
+                      <Input
                          className="h-14 pl-12 border-emerald-900/50 bg-[#0B0F19] rounded-2xl focus:ring-emerald-500 font-black text-xl text-emerald-400"
-                         type="number" 
+                         type="number"
                          step="0.01"
-                         value={form.finalPrice} 
-                         onChange={e => setForm({...form, finalPrice: e.target.value})} 
+                         value={form.finalPrice}
+                         onChange={e => setForm({...form, finalPrice: e.target.value})}
                       />
                    </div>
                 </div>
@@ -192,12 +202,13 @@ export const ServiceOrderForm: React.FC<ServiceOrderFormProps> = ({
                   accentColor="emerald"
                   type="after"
                   orderId={editingOrder?.id}
+                  onUploadingChange={setIsUploadingAfter}
                 />
               </motion.div>
             )}
 
-            <Button type="submit" size="lg" className="w-full font-black italic uppercase h-16 rounded-3xl shadow-2xl shadow-[#EAB308]/20 tracking-tighter text-lg bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] transition-all hover:scale-[1.01]">
-              {editingOrder ? 'Salvar Certificação' : 'Protocolar Chamado'}
+            <Button type="submit" size="lg" disabled={isSubmitting || isUploadingBefore || isUploadingAfter} className="w-full font-black italic uppercase h-16 rounded-3xl shadow-2xl shadow-[#EAB308]/20 tracking-tighter text-lg bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] transition-all hover:scale-[1.01]">
+              {isSubmitting ? 'Salvando...' : (isUploadingBefore || isUploadingAfter ? 'Aguarde o envio dos anexos...' : (editingOrder ? 'Salvar Certificação' : 'Protocolar Chamado'))}
             </Button>
          </form>
       </DialogContent>

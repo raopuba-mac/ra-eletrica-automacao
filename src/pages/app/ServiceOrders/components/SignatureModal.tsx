@@ -29,7 +29,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
         ctx.lineWidth = 2.5;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        
+
         if (initialSignature) {
           const img = new Image();
           img.onload = () => {

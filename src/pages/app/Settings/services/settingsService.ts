@@ -7,19 +7,20 @@ import {
   enableNetwork,
   collection,
   getDocs,
+  getDocsFromServer,
   query,
   where,
 } from 'firebase/firestore';
-import { db } from '../../../../lib/firebase';
-import { OperationType, handleFirestoreError } from '../../../../lib/firestoreOps';
+import { auth, db } from '../../../../lib/firebase';
+import { OperationType, handleFirestoreError } from '../../../../lib/error';
 import {
   SettingsFormData,
   BackupData,
   BackupPreviewSummary,
-  BackupCounts,
   RestorationResult,
 } from '../types/settings.types';
 import { formatBackupFileName, LOGO_IMG_PATH } from '../utils/settingsUtils';
+import { validateBackupV2, compareBackupIds } from '../utils/backupValidation';
 
 function sanitizeFirestoreData(data: any): any {
   if (data === null || data === undefined) return data;
@@ -126,7 +127,8 @@ export const settingsService = {
     }
   },
 
-  async exportBackup(userId: string): Promise<void> {
+  async exportBackup(userId: string): Promise<File> {
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão inválida.');
     const userRef = doc(db, 'users', userId);
     const userSnap = await getDoc(userRef);
     const profile = userSnap.exists() ? userSnap.data() : null;
@@ -136,8 +138,8 @@ export const settingsService = {
         query(collection(db, colName), where('userId', '==', userId))
       );
       return snap.docs.map((d) => ({
-        _id: d.id,
         ...d.data(),
+        _id: d.id,
       }));
     };
 
@@ -152,8 +154,8 @@ export const settingsService = {
 
     const siteSettingsSnap = await getDocs(collection(db, 'site_settings'));
     const site_settings = siteSettingsSnap.docs.map((d) => ({
-      _id: d.id,
       ...d.data(),
+      _id: d.id,
     }));
 
     const backupObj = {
@@ -186,212 +188,46 @@ export const settingsService = {
       },
     };
 
-    const dataStr =
-      'data:text/json;charset=utf-8,' +
-      encodeURIComponent(JSON.stringify(backupObj, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', formatBackupFileName());
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada. Gere o backup novamente.');
+    return new File([JSON.stringify(backupObj, null, 2)], formatBackupFileName(), {
+      type: 'application/json',
+      lastModified: Date.now(),
+    });
   },
 
-  parseAndValidateBackup(fileContent: string): BackupPreviewSummary {
-    let parsed: any;
-    try {
-      parsed = JSON.parse(fileContent);
-    } catch {
-      throw new Error(
-        'Arquivo de backup inválido: o conteúdo não é um JSON válido ou está corrompido.'
-      );
-    }
-
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error(
-        'Formato de arquivo incompatível: o backup deve ser um objeto JSON.'
-      );
-    }
-
-    if (!parsed.data || typeof parsed.data !== 'object') {
-      throw new Error(
-        'Estrutura de dados inválida: o bloco "data" não foi encontrado no arquivo de backup.'
-      );
-    }
-
-    let rawVersion = parsed.version;
-    if (typeof rawVersion === 'number' && rawVersion > 2) {
-      throw new Error(
-        `Versão de backup (${rawVersion}) não suportada pelo sistema atual.`
-      );
-    }
-
-    const dataObj = parsed.data;
-
-    const extractArray = (key: string): any[] => {
-      const val = dataObj[key];
-      if (!Array.isArray(val)) return [];
-      return val.filter((item) => item && typeof item === 'object');
-    };
-
-    const clients = extractArray('clients');
-    const leads = extractArray('leads');
-    const quotes = extractArray('quotes');
-    const serviceOrders = extractArray('serviceOrders');
-    const agenda = extractArray('agenda');
-    const services = extractArray('services');
-    const portfolio = extractArray('portfolio');
-    const site_settings = extractArray('site_settings');
-    const financial_transactions = extractArray('financial_transactions');
-
-    const counts: BackupCounts = {
-      clients: clients.length,
-      leads: leads.length,
-      quotes: quotes.length,
-      serviceOrders: serviceOrders.length,
-      agenda: agenda.length,
-      services: services.length,
-      portfolio: portfolio.length,
-      site_settings: site_settings.length,
-      financial_transactions: financial_transactions.length,
-      total:
-        clients.length +
-        leads.length +
-        quotes.length +
-        serviceOrders.length +
-        agenda.length +
-        services.length +
-        portfolio.length +
-        site_settings.length +
-        financial_transactions.length,
-    };
-
-    return {
-      version: rawVersion || '1.0',
-      app: parsed.app || 'RA ERP',
-      exportedAt: parsed.exportedAt ? String(parsed.exportedAt) : 'Data não informada',
-      counts,
-      profile: parsed.profile || null,
-      normalizedData: {
-        clients,
-        leads,
-        quotes,
-        serviceOrders,
-        agenda,
-        services,
-        portfolio,
-        site_settings,
-        financial_transactions,
-      },
-    };
+  parseAndValidateBackup(fileContent: string, userId: string): BackupPreviewSummary {
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão inválida.');
+    return validateBackupV2(fileContent, userId);
   },
 
-  async importBackup(
-    userId: string,
-    previewSummary: BackupPreviewSummary
-  ): Promise<RestorationResult> {
-    if (!previewSummary || !previewSummary.normalizedData) {
-      throw new Error('Dados de backup inválidos ou não analisados.');
-    }
-
-    const { profile, normalizedData } = previewSummary;
-    let totalRestored = 0;
-    let totalFailed = 0;
-    const breakdown: Record<string, number> = {
-      profile: 0,
-      clients: 0,
-      leads: 0,
-      quotes: 0,
-      serviceOrders: 0,
-      agenda: 0,
-      services: 0,
-      portfolio: 0,
-      site_settings: 0,
-      financial_transactions: 0,
-    };
-
-    if (profile && typeof profile === 'object') {
+  // Read-only comparison: no database writes, no profile changes, no data migration.
+  async importBackup(userId: string, previewSummary: BackupPreviewSummary): Promise<RestorationResult> {
+    if (auth.currentUser?.uid !== userId || previewSummary.userId !== userId) throw new Error('Backup incompatível com a conta conectada.');
+    const breakdown: RestorationResult['breakdown'] = {};
+    let existingCount = 0;
+    let missingCount = 0;
+    let unknownCount = 0;
+    for (const [colName, items] of Object.entries(previewSummary.normalizedData)) {
+      if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada. Verificação interrompida.');
+      if (!items.length) {
+        breakdown[colName] = { existing: 0, missing: 0, unknown: 0 };
+        continue;
+      }
       try {
-        const userRef = doc(db, 'users', userId);
-        const { updatedAt, createdAt, email, ...profileData } = profile;
-        await setDoc(
-          userRef,
-          {
-            ...profileData,
-            updatedAt: Date.now(),
-          },
-          { merge: true }
-        );
-        breakdown.profile = 1;
-      } catch (err) {
-        console.error('Erro ao restaurar perfil:', err);
+        const source = colName === 'site_settings' ? collection(db, colName) : query(collection(db, colName), where('userId', '==', userId));
+        const snapshot = await getDocsFromServer(source);
+        const ids = new Set(snapshot.docs.filter(d => d.data().userId === userId).map(d => d.id));
+        const { existing, missing, unknown } = compareBackupIds(items, ids);
+        breakdown[colName] = { existing, missing, unknown };
+        existingCount += existing;
+        missingCount += missing;
+      } catch {
+        breakdown[colName] = { existing: 0, missing: 0, unknown: items.length };
+        unknownCount += items.length;
       }
     }
-
-    const restoreCollection = async (
-      colName: string,
-      items: any[],
-      attachUserId: boolean = true
-    ) => {
-      let count = 0;
-      for (const item of items) {
-        if (!item || typeof item !== 'object') continue;
-        try {
-          const docId = item.id || item._id || doc(collection(db, colName)).id;
-          const { _id, id, ...docData } = item;
-
-          if (attachUserId) {
-            docData.userId = userId;
-          }
-
-          if (docData.createdAt !== undefined && docData.createdAt !== null) {
-            const createdVal = Number(docData.createdAt);
-            if (Number.isFinite(createdVal)) {
-              docData.createdAt = createdVal;
-            } else {
-              delete docData.createdAt;
-            }
-          } else {
-            delete docData.createdAt;
-          }
-
-          if (docData.updatedAt !== undefined && docData.updatedAt !== null) {
-            const updatedVal = Number(docData.updatedAt);
-            if (Number.isFinite(updatedVal)) {
-              docData.updatedAt = updatedVal;
-            } else {
-              delete docData.updatedAt;
-            }
-          } else {
-            delete docData.updatedAt;
-          }
-
-          await setDoc(doc(db, colName, docId), docData, { merge: true });
-          count++;
-          totalRestored++;
-        } catch (itemErr) {
-          console.error(`Erro ao restaurar item em ${colName}:`, itemErr);
-          totalFailed++;
-        }
-      }
-      breakdown[colName] = count;
-    };
-
-    await restoreCollection('clients', normalizedData.clients);
-    await restoreCollection('leads', normalizedData.leads);
-    await restoreCollection('quotes', normalizedData.quotes);
-    await restoreCollection('serviceOrders', normalizedData.serviceOrders);
-    await restoreCollection('agenda', normalizedData.agenda);
-    await restoreCollection('services', normalizedData.services);
-    await restoreCollection('portfolio', normalizedData.portfolio);
-    await restoreCollection('site_settings', normalizedData.site_settings, false);
-    await restoreCollection('financial_transactions', normalizedData.financial_transactions);
-
-    return {
-      restoredCount: totalRestored,
-      failedCount: totalFailed,
-      breakdown,
-    };
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada. Verificação interrompida.');
+    return { existingCount, missingCount, unknownCount, breakdown };
   },
 
   async forceSyncData(): Promise<void> {
@@ -417,4 +253,3 @@ export const settingsService = {
     }
   },
 };
-

@@ -12,6 +12,8 @@ export default function Settings() {
     loading,
     handleSubmit,
     handleExportBackup,
+    backupFile, canShareBackup, isExporting, isSharing, backupMessage,
+    handleShareBackup, handleDownloadBackup, handleDiscardBackup,
     handleImportBackup,
     handleConfirmRestore,
     handleCloseModal,
@@ -36,6 +38,14 @@ export default function Settings() {
 
       <SettingsBackup
         onExportBackup={handleExportBackup}
+        backupFile={backupFile}
+        canShareBackup={canShareBackup}
+        isExporting={isExporting}
+        isSharing={isSharing}
+        backupMessage={backupMessage}
+        onShareBackup={handleShareBackup}
+        onDownloadBackup={handleDownloadBackup}
+        onDiscardBackup={handleDiscardBackup}
         onImportBackup={handleImportBackup}
         isModalOpen={isModalOpen}
         onCloseModal={handleCloseModal}

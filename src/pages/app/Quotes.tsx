@@ -4,6 +4,7 @@ import { Plus, FileText, CheckCircle, XCircle } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '../../components/ui/dialog';
 import { PageHeader } from '../../components/PageHeader';
+import { PremiumRecordsTable, QUOTE_STATUSES, recordDate } from './components/PremiumRecordsTable';
 
 import { useQuotes } from './Quotes/hooks/useQuotes';
 import { generateAndShareQuotePDF } from './Quotes/services/quotePdfService';
@@ -239,7 +240,7 @@ export default function Quotes() {
     setForm({ clientId: quote.clientId, totalAmount: quote.totalAmount });
     setItems(parsed.items && parsed.items.length > 0 ? parsed.items : [{ id: '1', name: quote.description || '', quantity: 1, price: quote.totalAmount || 0 }]);
     setRemarks(parsed.remarks || '');
-    setPhotos(parsed.photos || (parsed.photo ? [parsed.photo] : []));
+    setPhotos(parsed.photos?.length ? parsed.photos : (parsed.photo ? [parsed.photo] : []));
     setDiscount(parsed.discount || 0);
     setIncludesMaterial(parsed.includesMaterial || false);
     setApplyCashDiscount(parsed.applyCashDiscount || false);
@@ -275,17 +276,17 @@ export default function Quotes() {
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <PageHeader 
-          title="Orçamentos & Propostas" 
-          description="Gestão comercial de propostas, orçamentos rápidos e aprovações de clientes."
+        <PageHeader
+          title="Orçamentos"
+          description="Gerencie suas propostas comerciais."
         />
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger
             render={
-              <Button onClick={openCreate} className="h-14 px-8 font-black uppercase tracking-widest bg-[#EAB308] hover:bg-[#ca8a04] text-[#0B0F19] rounded-2xl shadow-xl shadow-[#EAB308]/20 italic">
-                 <Plus className="w-5 h-5 mr-3" /> Nova Proposta
+              <Button onClick={openCreate} className="h-11 px-4 font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-md">
+                 <Plus className="w-5 h-5 mr-3" /> Novo Orçamento
               </Button>
             }
           />
@@ -333,36 +334,7 @@ export default function Quotes() {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <AnimatePresence>
-          {loading ? (
-            <div className="col-span-full py-40 flex flex-col items-center gap-4">
-              <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Sincronizando Propostas</span>
-            </div>
-          ) : quotes.map((q, idx) => (
-            <QuoteCard
-              key={q.id}
-              quote={q}
-              index={idx}
-              clients={clients}
-              updateStatus={updateStatus}
-              openEdit={openEdit}
-              handleDelete={deleteQuote}
-              shareWhatsApp={shareWhatsApp}
-            />
-          ))}
-        </AnimatePresence>
-        {quotes.length === 0 && !loading && (
-          <div className="col-span-full py-40 text-center bg-[#1E293B] border-4 border-dashed rounded-[3rem] border-slate-800 space-y-4">
-             <div className="p-6 bg-[#0B0F19] border border-slate-800 rounded-3xl shadow-xl inline-block mb-4">
-                <FileText className="w-12 h-12 text-[#EAB308] opacity-80" />
-             </div>
-             <h3 className="text-white font-black text-2xl tracking-tighter uppercase italic">Fluxo Comercial Vazio</h3>
-             <p className="text-slate-400 text-sm font-medium italic max-w-xs mx-auto leading-relaxed">Desenvolva suas propostas técnicas aqui para impressionar seus clientes.</p>
-          </div>
-        )}
-      </div>
+      <PremiumRecordsTable statuses={QUOTE_STATUSES} searchPlaceholder="Buscar orçamentos..." valueLabel="Valor" dateLabel="Emissão" loading={loading} rows={quotes.map((q,idx)=>({id:q.id,number:'#OR-'+q.id.slice(0,8).toUpperCase(),client:q.clientName||clients.find(c=>c.id===q.clientId)?.name||'Cliente',value:Number(q.totalAmount||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),status:q.status,date:recordDate(q.createdAt),timestamp:q.createdAt||0,searchText:q.description||'',details:()=> <QuoteCard quote={q} index={0} clients={clients} updateStatus={updateStatus} openEdit={openEdit} handleDelete={deleteQuote} shareWhatsApp={shareWhatsApp}/> }))} />
 
       {/* Visual Toast Notification */}
       <AnimatePresence>
@@ -385,7 +357,7 @@ export default function Quotes() {
               }`}>{toast.type === 'success' ? 'Sucesso' : 'Erro'}</p>
               <p className="text-sm font-semibold leading-tight text-white">{toast.message}</p>
             </div>
-            <button 
+            <button
               type="button"
               onClick={() => setToast(prev => ({ ...prev, show: false }))}
               className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer text-xs"

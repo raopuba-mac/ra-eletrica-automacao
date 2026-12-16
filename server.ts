@@ -1,4 +1,5 @@
 import express from 'express';
+import { createHttpApp } from './server/httpApp.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { config } from './server/config/index.js';
@@ -7,46 +8,30 @@ import voiceRouter from './server/routes/voice.js';
 import notificationsRouter from './server/routes/notifications.js';
 import cronRouter from './server/routes/cron.js';
 import publicOsRouter from './server/routes/publicOs.js';
+import publicPortfolioRouter from './server/routes/publicPortfolio.js';
+import publicLeadsRouter from './server/routes/publicLeads.js';
+import publicTestimonialsRouter from './server/routes/publicTestimonials.js';
+import storageSessionRouter from './server/routes/storageSession.js';
+import financialRouter from './server/routes/financial.js';
 import { startScheduler } from './server/services/scheduler.service.js';
 import { errorHandler } from './server/middleware/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const app = express();
-
-// Global body parser
-app.use(express.json());
-
-// CORS middleware to allow cross-origin requests
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  if (origin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader(
-    'Access-Control-Allow-Methods',
-    'GET, POST, OPTIONS, PUT, PATCH, DELETE'
-  );
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-Requested-With,content-type,Authorization'
-  );
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  next();
-});
+const app = createHttpApp({ appUrl: config.appUrl, nodeEnv: config.nodeEnv, corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS, vercelUrl: process.env.VERCEL_URL, vercelBranchUrl: process.env.VERCEL_BRANCH_URL });
 
 // Mount modular API routers
 app.use('/api', chatRouter);
 app.use('/api', voiceRouter);
 app.use('/api', notificationsRouter);
 app.use('/api', cronRouter);
+app.use('/api', publicLeadsRouter);
+app.use('/api', publicTestimonialsRouter);
 app.use('/api', publicOsRouter);
+app.use('/api', publicPortfolioRouter);
+app.use('/api', storageSessionRouter);
+app.use('/api', financialRouter);
 
 // Global Error Handler for API routes
 app.use(errorHandler);
@@ -64,7 +49,7 @@ async function setupViteAndListen() {
         appType: 'spa',
       });
       app.use(vite.middlewares);
-    } else {
+    } else if (!config.isVercel) {
       const distPath = path.join(process.cwd(), 'dist');
       app.use(express.static(distPath));
       app.get('*', (req, res) => {
