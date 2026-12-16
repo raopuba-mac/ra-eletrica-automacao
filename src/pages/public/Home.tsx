@@ -155,9 +155,12 @@ export default function Home() {
               <aside aria-label="Nossos diferenciais" className="w-full max-w-[220px] space-y-3 rounded-xl border border-sky-900/70 bg-[#050a18]/90 p-4 shadow-xl backdrop-blur-sm">
                 {benefits.map(({ Icon, label }) => <div key={label} className="flex items-center gap-3 text-xs font-semibold leading-snug text-slate-100"><Icon className="h-7 w-7 shrink-0 text-sky-400" />{label}</div>)}
               </aside>
-              <div className="self-start pl-3 text-left sm:self-end sm:pr-4 lg:mr-24">
-                <p className="text-[clamp(1.7rem,3vw,2.8rem)] font-normal italic leading-tight text-white drop-shadow-lg" style={{ fontFamily: '"Brush Script MT", "Segoe Script", "URW Chancery L", cursive' }}>Soluções que<br /><span className="text-amber-100">Revolucionam</span></p>
-                <div className="ml-10 mt-1 h-1 w-32 -rotate-6 rounded-full bg-gradient-to-r from-sky-500 to-amber-400 shadow-[0_0_12px_#38bdf8]" />
+              <div className="max-w-full self-end rounded-2xl border border-amber-400/30 bg-[#050A18]/70 px-6 py-4 text-left font-sans backdrop-blur-md shadow-[0_0_30px_rgba(245,158,11,0.18)]">
+                <p>
+                  <span className="block text-xs font-bold uppercase tracking-[0.28em] text-sky-400">SOLUÇÕES QUE</span>
+                  <span className="mt-1 block bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-2xl font-extrabold leading-tight tracking-tight text-transparent sm:text-3xl">REVOLUCIONAM</span>
+                </p>
+                <div aria-hidden="true" className="mt-2 h-[2px] w-16 rounded-full bg-gradient-to-r from-sky-400 to-amber-400" />
               </div>
             </div>
           </div>
