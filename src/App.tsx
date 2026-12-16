@@ -16,6 +16,7 @@ const ServiceOrders = lazy(() => import('./pages/app/ServiceOrders'));
 const Agenda = lazy(() => import('./pages/app/Agenda'));
 const PortfolioAdmin = lazy(() => import('./pages/app/PortfolioAdmin'));
 const ServicesAdmin = lazy(() => import('./pages/app/ServicesAdmin'));
+const TestimonialsAdmin = lazy(() => import('./pages/app/TestimonialsAdmin'));
 const LeadsAdmin = lazy(() => import('./pages/app/LeadsAdmin'));
 const Financial = lazy(() => import('./pages/app/Financial'));
 const Settings = lazy(() => import('./pages/app/Settings'));
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="agenda" element={<Suspense fallback={<AdminPageLoader />}><Agenda /></Suspense>} />
           <Route path="portfolio" element={<Suspense fallback={<AdminPageLoader />}><PortfolioAdmin /></Suspense>} />
           <Route path="services" element={<Suspense fallback={<AdminPageLoader />}><ServicesAdmin /></Suspense>} />
+          <Route path="testimonials" element={<Suspense fallback={<AdminPageLoader />}><TestimonialsAdmin /></Suspense>} />
           <Route path="leads" element={<Suspense fallback={<AdminPageLoader />}><LeadsAdmin /></Suspense>} />
           <Route path="financial" element={<Suspense fallback={<AdminPageLoader />}><Financial /></Suspense>} />
           <Route path="settings" element={<Suspense fallback={<AdminPageLoader />}><Settings /></Suspense>} />

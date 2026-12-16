@@ -25,7 +25,8 @@ import {
   HardHat,
   Sliders,
   CircleDollarSign,
-  ChartColumn
+  ChartColumn,
+  MessageSquareQuote
 } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { db } from '../lib/firebase';
@@ -74,6 +75,7 @@ const navItems = [
   { name: 'Leads', path: '/app/leads', icon: Users },
   { name: 'Portfólio', path: '/app/portfolio', icon: Image },
   { name: 'Serviços', path: '/app/services', icon: Tags },
+  { name: 'Depoimentos', path: '/app/testimonials', icon: MessageSquareQuote },
   { name: 'Financeiro', path: '/app/financial', icon: CircleDollarSign },
   { name: 'Relatórios', path: '/app#relatorios', icon: ChartColumn },
   { name: 'Configurações', path: '/app/settings', icon: Settings },
@@ -161,7 +163,8 @@ export default function DashboardLayout() {
   const isRootApp = location.pathname === '/app' || location.pathname === '/app/';
   const isMeuSiteTab = location.pathname.startsWith('/app/portfolio') ||
                        location.pathname.startsWith('/app/services') ||
-                       location.pathname.startsWith('/app/leads');
+                       location.pathname.startsWith('/app/leads') ||
+                       location.pathname.startsWith('/app/testimonials');
   const isSettingsTab = location.pathname.startsWith('/app/settings');
   const isEmCampoTab = !isMeuSiteTab && !isSettingsTab;
 
@@ -241,7 +244,7 @@ export default function DashboardLayout() {
 
         {/* Sub-menu interno no topo para a aba "Meu Site" */}
         {isMeuSiteTab && (
-          <div className="bg-[#081526]/90 backdrop-blur-md border-b border-slate-200 px-4 py-2.5 flex items-center justify-center gap-2 sticky top-[57px] z-30 shadow-xs">
+          <div className="bg-[#081526]/90 backdrop-blur-md border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-center gap-2 sticky top-[57px] z-30 shadow-xs">
             <Link
               to="/app/portfolio"
               className={`flex-1 max-w-[140px] text-center py-2 px-3 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center gap-1.5 ${
@@ -264,6 +267,18 @@ export default function DashboardLayout() {
             >
               <Tags className="w-3.5 h-3.5 shrink-0" />
               <span>Serviços</span>
+            </Link>
+
+            <Link
+              to="/app/testimonials"
+              className={`flex-1 min-w-[110px] max-w-[140px] text-center py-2 px-3 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center gap-1.5 ${
+                location.pathname.startsWith('/app/testimonials')
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              <MessageSquareQuote className="w-3.5 h-3.5 shrink-0" />
+              <span>Depoimentos</span>
             </Link>
 
             <Link

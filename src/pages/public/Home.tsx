@@ -16,6 +16,7 @@ import { isVideoMedia } from '../../services/storage/mediaAccess';
 import { PublicBrand, SafePublicImage } from './PublicSiteVisuals';
 import { PUBLIC_PHOTOS, PUBLIC_EXAMPLES, illustrativePhoto } from './publicPhotos';
 import { TestimonialForm } from './TestimonialForm';
+import { PublicTestimonials } from './PublicTestimonials';
 
 export default function Home() {
   const reduceMotion = useReducedMotion();
@@ -147,10 +148,10 @@ export default function Home() {
               <a href="#services" className="inline-flex items-center gap-2 rounded-lg border border-sky-800 px-4 py-3 text-sm font-semibold text-white hover:border-sky-400">Conheça Nossos Serviços <ArrowRight className="h-4 w-4" /></a>
             </div>
           </div>
-          <div className="relative isolate min-h-[300px] overflow-hidden rounded-xl lg:-ml-8 lg:min-h-[335px] lg:rounded-none">
+          <div className="relative isolate h-full w-full min-h-[420px] overflow-hidden rounded-xl lg:min-h-[480px] lg:rounded-none">
             <SafePublicImage src={PUBLIC_PHOTOS.hero} alt="Residência contemporânea com iluminação arquitetural noturna — imagem ilustrativa" className="absolute inset-0 h-full w-full object-cover object-center opacity-100" eager />
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-[#050a18]/40 to-transparent" />
-            <div className="relative z-10 flex h-full min-h-[300px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[335px]">
+            <div className="relative z-10 flex h-full min-h-[420px] flex-col items-end justify-between gap-5 p-4 lg:min-h-[480px]">
               <aside aria-label="Nossos diferenciais" className="w-full max-w-[220px] space-y-3 rounded-xl border border-sky-900/70 bg-[#050a18]/90 p-4 shadow-xl backdrop-blur-sm">
                 {benefits.map(({ Icon, label }) => <div key={label} className="flex items-center gap-3 text-xs font-semibold leading-snug text-slate-100"><Icon className="h-7 w-7 shrink-0 text-sky-400" />{label}</div>)}
               </aside>
@@ -220,6 +221,7 @@ export default function Home() {
         <motion.section {...reveal} id="testimonials" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Depoimentos</p>
           <h2 className="mt-1 text-lg font-black text-white">O que nossos clientes dizem</h2>
+          <PublicTestimonials />
           <div className="mt-3 rounded-xl border border-sky-900/50 bg-[#0b1b30] p-4 text-center">
             <p className="text-xs leading-relaxed text-slate-300">Já foi atendido pela RA? Compartilhe sua experiência conosco.</p>
             <div className="mt-3 flex justify-center gap-1 text-amber-400" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <Star key={n} className="h-4 w-4" />)}</div>
