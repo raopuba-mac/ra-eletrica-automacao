@@ -15,8 +15,6 @@ import { publicMediaUrl } from './PortfolioPage';
 import { isVideoMedia } from '../../services/storage/mediaAccess';
 import { PublicBrand, SafePublicImage } from './PublicSiteVisuals';
 import { PUBLIC_PHOTOS, PUBLIC_EXAMPLES, illustrativePhoto } from './publicPhotos';
-import { TestimonialForm } from './TestimonialForm';
-import { PublicTestimonials } from './PublicTestimonials';
 
 export default function Home() {
   const reduceMotion = useReducedMotion();
@@ -60,43 +58,23 @@ export default function Home() {
     loadPublicData();
   }, []);
 
-  const handleWhatsApp = async (e: React.FormEvent<HTMLFormElement>) => {
+  // Recovery hosting deliberately sends enquiries directly to RA's WhatsApp.
+  // No lead is recorded in Firestore without the secured server API.
+  const handleWhatsApp = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmittingLead) return;
     setIsSubmittingLead(true);
     const formElement = e.currentTarget;
     const formData = new FormData(formElement);
-    const data = {
-      name: formData.get('name') as string,
-      phone: formData.get('phone') as string,
-      email: formData.get('email') as string,
-      address: formData.get('address') as string,
-      serviceType: formData.get('serviceType') as string,
-    };
-    const msg = `Olá! Meu nome é ${data.name}.\nPreciso de um serviço de: ${data.serviceType}.\nEndereço: ${data.address}\nTelefone: ${data.phone}`;
     const destinationPhone = phone && phone.trim() !== '' ? phone : '5534992609206';
-    const whatsappWindow = window.open('about:blank', '_blank');
-    try {
-      const response = await fetch('/api/public/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, website: formData.get('website') || '' })
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.message || 'Não foi possível registrar seus dados.');
-      }
-      if (whatsappWindow) whatsappWindow.location.href = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
-      else window.location.href = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
-      formElement.reset();
-      setIsContactDialogOpen(false);
-    } catch (error) {
-      console.error('Erro ao enviar lead:', error);
-      if (whatsappWindow) whatsappWindow.close();
-      alert(error instanceof Error ? error.message : 'Não foi possível enviar seus dados. Tente novamente.');
-    } finally {
-      setIsSubmittingLead(false);
-    }
+    const msg = `Olá! Meu nome é ${formData.get('name')}.\nPreciso de um serviço de: ${formData.get('serviceType')}.\nEndereço: ${formData.get('address')}\nTelefone: ${formData.get('phone')}`;
+    const url = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
+    const popup = window.open('about:blank', '_blank');
+    if (popup) { popup.opener = null; popup.location.href = url; }
+    else window.location.assign(url);
+    formElement.reset();
+    setIsContactDialogOpen(false);
+    setIsSubmittingLead(false);
   };
 
   const services = [
@@ -240,11 +218,10 @@ export default function Home() {
         <motion.section {...reveal} id="testimonials" className="min-w-0 scroll-mt-24 border-sky-900/50 lg:col-span-3 lg:border-l lg:pl-4">
           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Depoimentos</p>
           <h2 className="mt-1 text-lg font-black text-white">O que nossos clientes dizem</h2>
-          <PublicTestimonials />
           <div className="mt-3 rounded-xl border border-sky-900/50 bg-[#0b1b30] p-4 text-center">
             <p className="text-xs leading-relaxed text-slate-300">Já foi atendido pela RA? Compartilhe sua experiência conosco.</p>
             <div className="mt-3 flex justify-center gap-1 text-amber-400" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <Star key={n} className="h-4 w-4" />)}</div>
-            <TestimonialForm />
+            <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá! Quero compartilhar minha avaliação sobre o atendimento da RA.')} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">Enviar avaliação pelo WhatsApp</a>
           </div>
         </motion.section>
       </div>
@@ -293,7 +270,7 @@ export default function Home() {
                     <Input id="serviceType" name="serviceType" required placeholder="Ex: Câmeras, Elétrica, etc." className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
                   <Button type="submit" size="lg" disabled={isSubmittingLead} className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-14 text-lg font-bold mt-4 disabled:opacity-60">
-                    {isSubmittingLead ? 'ENVIANDO...' : 'ENVIAR E CHAMAR NO WHATSAPP'}
+                    {isSubmittingLead ? 'ENVIANDO...' : 'ENVIAR PELO WHATSAPP'}
                   </Button>
                 </form>
               </DialogContent>
