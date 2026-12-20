@@ -39,33 +39,17 @@ interface Portfolio {
 
 // Private references are never loaded directly by anonymous visitors.
 // The API rechecks project visibility and ownership before issuing a short-lived URL.
-export function publicMediaUrl(value: unknown, itemId: string, slot: string): string | null {
-  if (typeof value !== 'string' || !value) return null;
-  if (!isPrivateMedia(value)) return value;
-  try {
-    const parsed = new URL(value);
-    if (!parsed.pathname.startsWith('/storage/v1/object/authenticated/portfolio/')) return null;
-    const name = decodeURIComponent(parsed.pathname.split('/').pop() || '');
-    if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(name)) return null;
-    return `/api/public/portfolio/${encodeURIComponent(itemId)}/media/${slot}/${encodeURIComponent(name)}`;
-  } catch { return null; }
+export function publicMediaUrl(value: unknown, _itemId: string, _slot: string): string | null {
+  // Never issue unauthenticated access to private storage during the site-only recovery.
+  if (typeof value !== 'string' || !value || isPrivateMedia(value) || value.startsWith('/api/')) return null;
+  return value;
 }
 
-// During migration, preview-only covers are separate from the live site's images.
 const previewCategoryCovers = import.meta.env.VITE_SUPABASE_PORTFOLIO_UPLOADS === 'true';
 
-function categoryCoverUrl(value: unknown, id: string): string | null {
-  if (typeof value !== 'string' || !value) return null;
-  if (!isPrivateMedia(value)) return value;
-  try {
-    const parsed = new URL(value);
-    const parts = parsed.pathname.split('/');
-    if (!parsed.pathname.startsWith('/storage/v1/object/authenticated/portfolio/') ||
-        parts[parts.length - 3] !== 'categories' || parts[parts.length - 2] !== id) return null;
-    const filename = decodeURIComponent(parts[parts.length - 1] || '');
-    if (!/^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(filename)) return null;
-    return `/api/public/portfolio/categories/${id}/${encodeURIComponent(filename)}`;
-  } catch { return null; }
+function categoryCoverUrl(value: unknown, _id: string): string | null {
+  if (typeof value !== 'string' || !value || isPrivateMedia(value) || value.startsWith('/api/')) return null;
+  return value;
 }
 
 // Componente focado na experiência de visualização do projeto (Carousel Premium com Lightbox)
