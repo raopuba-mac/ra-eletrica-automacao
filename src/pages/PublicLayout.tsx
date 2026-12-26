@@ -99,7 +99,19 @@ export default function PublicLayout() {
         </>}
       </AnimatePresence>
 
-      <main><Outlet /></main>
+      <div>
+        <main><Outlet /></main>
+        {isMarketingPage && (
+          <div className="pointer-events-none sticky bottom-0 z-30 h-0">
+            <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá! Gostaria de solicitar um orçamento com a RA.')}
+              target="_blank" rel="noopener noreferrer" aria-label="Conversar com a RA no WhatsApp"
+              className="pointer-events-auto absolute right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-600 px-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200 sm:right-6 sm:px-4">
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden sm:inline">WhatsApp</span>
+            </a>
+          </div>
+        )}
+      </div>
 
       <footer className="border-t border-sky-900/50 bg-[#050a18] px-4 py-4 text-slate-300 sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-3 text-[11px] xl:flex-nowrap">
@@ -119,14 +131,6 @@ export default function PublicLayout() {
         </div>
         {!isMarketingPage && <p className="sr-only">© {new Date().getFullYear()} {companyName}. Todos os direitos reservados.</p>}
       </footer>
-      {isMarketingPage && (
-        <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá! Gostaria de solicitar um orçamento com a RA.')}
-          target="_blank" rel="noopener noreferrer" aria-label="Conversar com a RA no WhatsApp"
-          className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-600 px-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200 sm:right-6 sm:px-4">
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
-          <span className="hidden sm:inline">WhatsApp</span>
-        </a>
-      )}
     </div>
   );
 }
