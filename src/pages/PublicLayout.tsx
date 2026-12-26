@@ -105,7 +105,7 @@ export default function PublicLayout() {
           <div className="pointer-events-none sticky bottom-0 z-30 h-0">
             <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá! Gostaria de solicitar um orçamento com a RA.')}
               target="_blank" rel="noopener noreferrer" aria-label="Conversar com a RA no WhatsApp"
-              className="pointer-events-auto absolute right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-600 px-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200 sm:right-6 sm:px-4">
+              className={"pointer-events-auto absolute right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-600 px-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 motion-safe:hover:-translate-y-1 hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200 sm:right-6 sm:px-4" + (location.pathname === "/" ? " portrait:min-[744px]:max-[1101px]:left-6 portrait:min-[744px]:max-[1101px]:right-auto" : "")}>
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               <span className="hidden sm:inline">WhatsApp</span>
             </a>
