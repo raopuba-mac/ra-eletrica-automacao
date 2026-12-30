@@ -76,12 +76,43 @@ try {
   });
 
   await check('OS', async () => {
-  const os = await addDoc(collection(db,'serviceOrders'),{userId:uid,clientId,description:'OS ficticia',status:'scheduled',scheduledDate:'2027-01-15',scheduledTime:'10:00',finalPrice:'100',photos:[],photosAfter:[],shareToken:'synthetic-test-token',createdAt:now,updatedAt:now});
-  await updateDoc(os,{status:'completed',updatedAt:Date.now()});
-  assert.equal((await getDoc(os)).data()?.status,'completed');
-  await assert.rejects(updateDoc(os,{photos:['data:image/png;base64,AAAA'],updatedAt:Date.now()}),denied);
-  await assert.rejects(getDoc(doc(otherDb,'serviceOrders',os.id)),denied);
-  console.log('PASS OS contrato de dados, conclusao e Base64 bloqueada');
+    const base = {userId:uid,clientId,description:'OS ficticia',status:'scheduled',scheduledDate:'2027-01-15',scheduledTime:'10:00',finalPrice:'100',photos:[],photosAfter:[],shareToken:'synthetic-test-token',createdAt:now,updatedAt:now};
+    const os = await addDoc(collection(db,'serviceOrders'),base);
+    await updateDoc(os,{status:'completed',updatedAt:Date.now()});
+    assert.equal((await getDoc(os)).data()?.status,'completed');
+    console.log('PASS OS vazia criar/concluir');
+    const media = (n: number) => Array.from({length:n},(_,i) => 'https://example.invalid/fotos/teste-' + i + '.png');
+    await updateDoc(os,{photos:media(12),photosAfter:media(12),updatedAt:Date.now()});
+    const full = {...base,photos:media(50),photosAfter:media(50)};
+    const fullRef = await addDoc(collection(db,'serviceOrders'),full);
+    assert.equal((await getDoc(fullRef)).data()?.photos.length,50);
+    assert.equal((await getDoc(fullRef)).data()?.photosAfter.length,50);
+    await updateDoc(fullRef,{status:'completed',updatedAt:Date.now()});
+    console.log('PASS OS 12+12 e limite 50+50, criar/editar');
+    const boundary = 'https://example.invalid/' + 'x'.repeat(2048-'https://example.invalid/'.length);
+    await updateDoc(os,{photos:[boundary],photosAfter:[boundary],updatedAt:Date.now()});
+    for (const field of ['photos','photosAfter'] as const) {
+      for (const value of [
+        media(51), 'https://example.invalid/not-a-list', [123], [null], [{}], [['https://example.invalid/test']],
+        ['data:image/png;base64,AAAA'], ['DaTa:image/png;base64,AAAA\n'], [boundary+'x'],
+        [...media(49),'data:image/png;base64,AAAA'], [...media(49),null],
+        [...media(25),'DATA:image/png;base64,AAAA',...media(24)]
+      ]) {
+        await assert.rejects(updateDoc(os,{[field]:value,updatedAt:Date.now()}),denied);
+        await assert.rejects(addDoc(collection(db,'serviceOrders'),{...base,[field]:value}),denied);
+      }
+    }
+    assert.equal((await getDoc(os)).data()?.photos[0],boundary);
+    await assert.rejects(getDoc(doc(otherDb,'serviceOrders',os.id)),denied);
+    await assert.rejects(updateDoc(doc(otherDb,'serviceOrders',os.id),{description:'invasao',updatedAt:Date.now()}),denied);
+    await assert.rejects(addDoc(collection(otherDb,'serviceOrders'),base),denied);
+    await assert.rejects(addDoc(collection(guestDb,'serviceOrders'),base),denied);
+    await assert.rejects(updateDoc(os,{userId:otherUid,updatedAt:Date.now()}),denied);
+    await assert.rejects(updateDoc(os,{createdAt:now+1,updatedAt:Date.now()}),denied);
+    await assert.rejects(deleteDoc(doc(otherDb,'serviceOrders',os.id)),denied);
+    await deleteDoc(fullRef);
+    assert.equal((await adminDb(admin).doc('serviceOrders/'+fullRef.id).get()).exists,false);
+    console.log('PASS OS limites 50/2048, Base64 e tipos invalidos bloqueados, isolamento e campos imutaveis');
   });
 
   await check('agenda', async () => {
