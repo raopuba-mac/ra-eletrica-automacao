@@ -31,9 +31,20 @@ jobs:
         run: |
           test "$GITHUB_REF_NAME" = test/ra-erp-cloudflare-isolado
           cp tests/erp-cloudflare/firebase-emulator.ts src/lib/firebase.ts
-      - name: Instalar navegador e runtime local (sem deploy)
+      - name: Instalar runtime local (sem deploy)
         run: |
           mkdir -p "$RUNNER_TEMP/ra-ui-tools"
+          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock wrangler@4.50.0
+      - name: Verificar APIs no runtime local antes do navegador
+        run: |
+          cp tests/erp-cloudflare/ui/admin-fixture.ts server/services/adminFirebase.ts
+          cp tests/erp-cloudflare/ui/gemini-fixture.ts server/services/gemini.service.ts
+          mkdir -p dist
+          printf '<!doctype html><title>Local API fixture</title>' > dist/index.html
+          export RA_TOOL_DIR="$RUNNER_TEMP/ra-ui-tools"
+          bash tests/erp-cloudflare/ui/run.sh --api-only
+      - name: Instalar navegador para testes de interface
+        run: |
           npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock playwright@1.56.1 wrangler@4.50.0
           ln -s "$RUNNER_TEMP/ra-ui-tools/node_modules/playwright" node_modules/playwright
           "$RUNNER_TEMP/ra-ui-tools/node_modules/.bin/playwright" install --with-deps chromium

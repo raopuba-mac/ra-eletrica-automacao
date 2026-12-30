@@ -27,7 +27,13 @@ export default {
     const url=new URL(request.url);
     if(url.hostname!=='127.0.0.1'||env.RA_TEST_ONLY!=='synthetic-loopback')return new Response('TEST_ONLY', {status:403});
     if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
-    await (ready??=initialize());
-    return handleAsNodeRequest(8081, request);
+    try {
+      await (ready??=initialize());
+      return await handleAsNodeRequest(8081, request);
+    } catch (error) {
+      // Only synthetic local test errors; no configured real credentials.
+      console.error('RA_LOCAL_API_RUNTIME', error instanceof Error ? error.stack : String(error));
+      return Response.json({error:'LOCAL_RUNTIME_ERROR',detail:error instanceof Error ? error.message : String(error)}, {status:500});
+    }
   }
 };

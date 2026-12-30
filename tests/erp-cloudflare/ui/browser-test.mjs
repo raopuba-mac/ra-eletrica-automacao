@@ -126,7 +126,16 @@ try{
     await page.getByPlaceholder('Ex: João Silva').fill('Cadastro Fictício Browser');
     await page.getByRole('button',{name:/Cadastrar Cliente/i}).click();
     await visible(page.getByText('Cadastro Fictício Browser',{exact:true}));
-    assert.equal((await db.collection('clients').where('name','==','Cadastro Fictício Browser').get()).size,1);
+    // Firestore listeners emit an optimistic local snapshot before the server
+    // has acknowledged the write. Verify durable storage, and then reload.
+    for(let i=0;i<40;i++){
+      const result=await db.collection('clients').where('name','==','Cadastro Fictício Browser').get();
+      if(result.size===1){assert.equal(result.docs[0].data().userId,owner);break;}
+      if(i===39)throw Error('Cadastro não persistiu no servidor do emulador');
+      await new Promise(r=>setTimeout(r,250));
+    }
+    await page.reload();
+    await visible(page.getByText('Cadastro Fictício Browser',{exact:true}));
   });
   const inspectPdf=async(download,file,expected,minImages)=>{
     const path=join(tmp,file);await download.saveAs(path);
