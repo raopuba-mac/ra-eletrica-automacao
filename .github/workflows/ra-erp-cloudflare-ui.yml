@@ -34,7 +34,7 @@ jobs:
       - name: Instalar runtime local (sem deploy)
         run: |
           mkdir -p "$RUNNER_TEMP/ra-ui-tools"
-          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock wrangler@4.50.0
+          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock wrangler@4.177.0
       - name: Verificar APIs no runtime local antes do navegador
         run: |
           cp tests/erp-cloudflare/ui/admin-fixture.ts server/services/adminFirebase.ts
@@ -45,7 +45,7 @@ jobs:
           bash tests/erp-cloudflare/ui/run.sh --api-only
       - name: Instalar navegador para testes de interface
         run: |
-          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock playwright@1.56.1 wrangler@4.50.0
+          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock playwright@1.56.1 wrangler@4.177.0
           ln -s "$RUNNER_TEMP/ra-ui-tools/node_modules/playwright" node_modules/playwright
           "$RUNNER_TEMP/ra-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
           if ! command -v pdftotext >/dev/null || ! command -v pdfimages >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
