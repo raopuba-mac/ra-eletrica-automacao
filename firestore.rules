@@ -41,84 +41,17 @@ service cloud.firestore {
     }
 
 
-    // OS: each array keeps the existing limit of 50 strings, 2048 characters
-    // per string, without data: URLs (case-insensitive, including newlines).
-    // Pad with empty strings to avoid repeated size checks for every index.
-    // Only strings support matches(); any other type fails closed.
-    // The invalid-pattern check uses RE2's max repetition count of 1000.
-    function isValidMediaRange0(media) {
-      return !media[0].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[1].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[2].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[3].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[4].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[5].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[6].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[7].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[8].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[9].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)');
-    }
-
-    function isValidMediaRange1(media) {
-      return !media[10].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[11].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[12].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[13].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[14].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[15].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[16].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[17].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[18].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[19].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)');
-    }
-
-    function isValidMediaRange2(media) {
-      return !media[20].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[21].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[22].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[23].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[24].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[25].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[26].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[27].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[28].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[29].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)');
-    }
-
-    function isValidMediaRange3(media) {
-      return !media[30].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[31].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[32].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[33].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[34].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[35].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[36].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[37].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[38].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[39].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)');
-    }
-
-    function isValidMediaRange4(media) {
-      return !media[40].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[41].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[42].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[43].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[44].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[45].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[46].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[47].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[48].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)')
-        && !media[49].matches('(?is)(data:.*|.{1000}.{1000}.{49}.*)');
-    }
-
+    // OS media: validate the complete list in a bounded number of expressions.
+    // Round-trip equality proves that every item is a string and that none
+    // contains the separator. The terminator preserves trailing empty items.
+    // Raw newlines are not valid in Storage URLs. Encoded URLs are unaffected.
     function isValidMediaList(media) {
-      let padded = media.concat(['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
+      let framed = media.concat(['END']);
+      let joined = framed.join('\n');
       return media.size() <= 50
-        && (media.size() <= 0 || isValidMediaRange0(padded))
-        && (media.size() <= 10 || isValidMediaRange1(padded))
-        && (media.size() <= 20 || isValidMediaRange2(padded))
-        && (media.size() <= 30 || isValidMediaRange3(padded))
-        && (media.size() <= 40 || isValidMediaRange4(padded));
+        && joined.split('\n') == framed
+        && !joined.matches('(?is)([^\n]*\n)*data:.*')
+        && !joined.matches('(?s)([^\n]*\n)*[^\n]{1000}[^\n]{1000}[^\n]{49}.*');
     }
 
     // --- Collections ---
