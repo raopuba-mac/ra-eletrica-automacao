@@ -1,0 +1,54 @@
+name: RA ERP — interface, PDFs e runtime local
+on:
+  push:
+    branches: [test/ra-erp-cloudflare-isolado]
+    paths: ['.github/workflows/ra-erp-cloudflare-ui.yml','tests/erp-cloudflare/ui/**']
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: "true"
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      FIREBASE_STORAGE_EMULATOR_HOST: 127.0.0.1:9199
+      GCLOUD_PROJECT: demo-ra-erp-cloudflare
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Usar configuração de Firebase emulada
+        run: |
+          test "$GITHUB_REF_NAME" = test/ra-erp-cloudflare-isolado
+          cp tests/erp-cloudflare/firebase-emulator.ts src/lib/firebase.ts
+      - name: Instalar navegador e runtime local (sem deploy)
+        run: |
+          mkdir -p "$RUNNER_TEMP/ra-ui-tools"
+          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock playwright@1.56.1 wrangler@4.50.0
+          ln -s "$RUNNER_TEMP/ra-ui-tools/node_modules/playwright" node_modules/playwright
+          "$RUNNER_TEMP/ra-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+          if ! command -v pdftotext >/dev/null || ! command -v pdfimages >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+      - name: Compilar cópia isolada para UI e APIs simuladas
+        env:
+          VITE_SUPABASE_URL: https://demoraerp.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_only
+        run: |
+          test "$GITHUB_REF_NAME" = test/ra-erp-cloudflare-isolado
+          cp tests/erp-cloudflare/ui/admin-fixture.ts server/services/adminFirebase.ts
+          cp tests/erp-cloudflare/ui/gemini-fixture.ts server/services/gemini.service.ts
+          printf '\nimport "../tests/erp-cloudflare/ui/browser-auth";\n' >> src/main.tsx
+          npm run build
+      - name: Validar interface, PDFs e HTTP no Workerd local
+        run: |
+          export RA_TOOL_DIR="$RUNNER_TEMP/ra-ui-tools"
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ra-erp-cloudflare --config firebase.policy-emulator.json --only auth,firestore,storage "bash tests/erp-cloudflare/ui/run.sh"

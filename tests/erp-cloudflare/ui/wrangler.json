@@ -1,6 +1,7 @@
 {
   "name": "ra-erp-local-sandbox-do-not-deploy",
-  "main": "worker.ts",
+  "main": "worker-bundle.mjs",
+  "no_bundle": true,
   "compatibility_date": "2025-11-15",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {"directory": "../../../dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true},
