@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   sandbox:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       CI: "true"
@@ -43,8 +43,10 @@ jobs:
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ra-erp-cloudflare --config firebase.policy-emulator.json --only auth,firestore,storage "npx --no-install tsx tests/erp-cloudflare/modules.integration.ts"
       - name: Instalar navegador e runtime local (sem deploy)
         run: |
-          npm install --no-save --package-lock=false playwright@1.56.1 wrangler@4.50.0
-          npx --no-install playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/ra-ui-tools"
+          npm install --prefix "$RUNNER_TEMP/ra-ui-tools" --no-package-lock playwright@1.56.1 wrangler@4.50.0
+          ln -s "$RUNNER_TEMP/ra-ui-tools/node_modules/playwright" node_modules/playwright
+          "$RUNNER_TEMP/ra-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
           if ! command -v pdftotext >/dev/null || ! command -v pdfimages >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
       - name: Compilar cópia isolada para UI e APIs simuladas
         env:
@@ -58,4 +60,5 @@ jobs:
           npm run build
       - name: Validar interface, PDFs e HTTP no Workerd local
         run: |
+          export RA_TOOL_DIR="$RUNNER_TEMP/ra-ui-tools"
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ra-erp-cloudflare --config firebase.policy-emulator.json --only auth,firestore,storage "bash tests/erp-cloudflare/ui/run.sh"
