@@ -1,0 +1,9 @@
+{
+  "name": "ra-erp-local-sandbox-do-not-deploy",
+  "main": "worker.ts",
+  "compatibility_date": "2025-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {"directory": "../../../dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true},
+  "vars": {"RA_TEST_ONLY":"synthetic-loopback","VITE_SUPABASE_URL":"https://demoraerp.supabase.co","VITE_SUPABASE_PUBLISHABLE_KEY":"sb_publishable_synthetic_only"},
+  "dev": {"ip":"127.0.0.1","port":8787}
+}

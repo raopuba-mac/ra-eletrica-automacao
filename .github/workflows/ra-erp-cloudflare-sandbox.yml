@@ -41,3 +41,21 @@ jobs:
       - name: Gravações fictícias em emuladores, sem chaves
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ra-erp-cloudflare --config firebase.policy-emulator.json --only auth,firestore,storage "npx --no-install tsx tests/erp-cloudflare/modules.integration.ts"
+      - name: Instalar navegador e runtime local (sem deploy)
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1 wrangler@4.50.0
+          npx --no-install playwright install --with-deps chromium
+          if ! command -v pdftotext >/dev/null || ! command -v pdfimages >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+      - name: Compilar cópia isolada para UI e APIs simuladas
+        env:
+          VITE_SUPABASE_URL: https://demoraerp.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_only
+        run: |
+          test "$GITHUB_REF_NAME" = test/ra-erp-cloudflare-isolado
+          cp tests/erp-cloudflare/ui/admin-fixture.ts server/services/adminFirebase.ts
+          cp tests/erp-cloudflare/ui/gemini-fixture.ts server/services/gemini.service.ts
+          printf '\nimport "../tests/erp-cloudflare/ui/browser-auth";\n' >> src/main.tsx
+          npm run build
+      - name: Validar interface, PDFs e HTTP no Workerd local
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-ra-erp-cloudflare --config firebase.policy-emulator.json --only auth,firestore,storage "bash tests/erp-cloudflare/ui/run.sh"
