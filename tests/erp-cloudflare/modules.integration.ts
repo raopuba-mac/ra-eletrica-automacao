@@ -7,6 +7,7 @@ import { initializeApp as initAdmin, deleteApp as deleteAdmin } from 'firebase-a
 import { getAuth as adminAuth } from 'firebase-admin/auth';
 import { getFirestore as adminDb } from 'firebase-admin/firestore';
 import { auth, db } from '../../src/lib/firebase';
+import { getStorage, connectStorageEmulator, ref, uploadBytes, getMetadata } from 'firebase/storage';
 import { clientService } from '../../src/pages/app/Clients/services/clientService';
 import { agendaService } from '../../src/pages/app/Agenda/services/agendaService';
 import { financialService } from '../../src/pages/app/Financial/services/financialService';
@@ -35,6 +36,14 @@ const fakePassword = 'test-only-fake-password-2026';
 const email = 'ra-demo-owner@example.invalid';
 const otherEmail = 'ra-demo-other@example.invalid';
 const now = Date.now();
+const failures: string[] = [];
+async function check(label: string, fn: () => Promise<void>) {
+  try { await fn(); }
+  catch (e: any) {
+    failures.push(label);
+    console.error('FAIL ' + label + ': ' + (e?.code || e?.name || 'unknown') + ' ' + String(e?.message || '').slice(0, 800));
+  }
+}
 try {
   // Only the local emulator is seeded using its in-process Admin SDK.
   const owner = await adminAuth(admin).createUser({ email, password: fakePassword, emailVerified: true });
@@ -56,6 +65,7 @@ try {
   assert.equal((await getDocs(query(collection(otherDb,'clients'),where('userId','==',otherUid)))).size, 0);
   console.log('PASS clientes criar/editar, exclusao e acessos indevidos bloqueados');
 
+  await check('orcamentos', async () => {
   // Payloads used by the original quote/order React hooks; this verifies the
   // actual Firestore rules and data contract, not the browser form itself.
   const quote = await addDoc(collection(db, 'quotes'), { userId: uid, clientId, clientName: 'Cliente ficticio atualizado', description: JSON.stringify({items:[{name:'Servico ficticio',price:100,quantity:1}],remarks:'',photos:[],discount:0}), totalAmount:100, status:'pending',createdAt:now,updatedAt:now });
@@ -63,20 +73,26 @@ try {
   assert.equal((await getDoc(quote)).data()?.status,'approved');
   await assert.rejects(getDoc(doc(otherDb,'quotes',quote.id)),denied);
   console.log('PASS orcamentos contrato de dados e regras');
+  });
 
+  await check('OS', async () => {
   const os = await addDoc(collection(db,'serviceOrders'),{userId:uid,clientId,description:'OS ficticia',status:'scheduled',scheduledDate:'2027-01-15',scheduledTime:'10:00',finalPrice:'100',photos:[],photosAfter:[],shareToken:'synthetic-test-token',createdAt:now,updatedAt:now});
   await updateDoc(os,{status:'completed',updatedAt:Date.now()});
   assert.equal((await getDoc(os)).data()?.status,'completed');
   await assert.rejects(updateDoc(os,{photos:['data:image/png;base64,AAAA'],updatedAt:Date.now()}),denied);
   await assert.rejects(getDoc(doc(otherDb,'serviceOrders',os.id)),denied);
   console.log('PASS OS contrato de dados, conclusao e Base64 bloqueada');
+  });
 
+  await check('agenda', async () => {
   const agenda = {title:'Visita ficticia',description:'Nada externo',date:'2027-01-15T10:00',type:'visit',recurrence:'none',notifyTime:'none'};
   const eventId = await agendaService.addEvent(uid,agenda);
   await agendaService.updateEvent(eventId,{...agenda,title:'Visita ficticia alterada'});
   assert.equal((await getDoc(doc(db,'agenda',eventId))).data()?.title,'Visita ficticia alterada');
   console.log('PASS agenda criar/editar sem notificacoes');
+  });
 
+  await check('financeiro', async () => {
   const due = financialDayMs(todayFinancialIso());
   const finId = await financialService.createTransaction(uid,{type:'income',origin:'manual',description:'Receita ficticia',category:'Outros Serviços',amount:100,dueDate:due,status:'pending'});
   await financialService.updateTransaction(finId,{amount:120});
@@ -87,14 +103,18 @@ try {
   assert.equal(fin?.paymentMethod,'pix');
   await assert.rejects(financialService.updateTransaction(finId,{amount:130}));
   console.log('PASS financeiro criar/editar/quitar e bloqueio de alteracao pelo servico');
+  });
 
+  await check('servicos', async () => {
   await serviceService.createService(uid,{name:'Servico ficticio',description:'Teste',price:'50'});
   let catalog = await getDocs(query(collection(db,'services'),where('userId','==',uid)));
   assert.equal(catalog.size,1);
   await serviceService.updateService(catalog.docs[0].id,{name:'Servico ficticio editado',description:'Teste',price:'60'});
   assert.equal((await getDoc(catalog.docs[0].ref)).data()?.price,60);
   console.log('PASS catalogo de servicos');
+  });
 
+  await check('leads', async () => {
   const lead = {userId:uid,name:'Lead ficticio',phone:'',email:'',address:'',serviceType:'Teste',status:'new',createdAt:now,updatedAt:now};
   const leadRef = await addDoc(collection(db,'leads'),lead);
   await leadService.updateLeadStatus(leadRef.id,'contacted');
@@ -102,21 +122,38 @@ try {
   assert.equal((await getDoc(leadRef)).data()?.status,'converted');
   assert.equal((await getDocs(query(collection(db,'clients'),where('userId','==',uid)))).size,2);
   console.log('PASS leads converter em cliente ficticio');
+  });
 
+  await check('portfolio', async () => {
   const portfolio = await addDoc(collection(db,'portfolio'),{userId:uid,title:'Projeto ficticio',description:'Teste',category:'Iluminação',photoUrl:'',mediaUrls:[],isPublic:false,createdAt:now,updatedAt:now});
   await assert.rejects(getDoc(doc(guestDb,'portfolio',portfolio.id)),denied);
   await updateDoc(portfolio,{title:'Projeto ficticio editado',updatedAt:Date.now()});
   assert.equal((await getDoc(portfolio)).data()?.title,'Projeto ficticio editado');
   console.log('PASS portfolio privado contrato e regras');
+  });
 
+  await check('configuracoes', async () => {
   const form = {name:'Administrador ficticio',companyName:'Empresa ficticia',phone:'',whatsappInfo:'',websiteSlug:'',bio:''};
   await settingsService.saveUserProfile(uid,form);
   assert.equal((await settingsService.getUserProfile(uid))?.name,form.name);
   console.log('PASS configuracoes ficticias');
+  });
 
+  await check('Storage (emulador Firebase)', async () => {
+    const ownerStore = getStorage(auth.app);
+    const otherStore = getStorage(otherApp, 'gs://' + projectId + '.appspot.com');
+    connectStorageEmulator(otherStore, '127.0.0.1', 9199);
+    const mediaPath = 'users/' + uid + '/service-orders/synthetic/before/photo.png';
+    // Bytes fictícios: não é uma imagem de cliente.
+    await uploadBytes(ref(ownerStore, mediaPath), new Uint8Array([1,2,3,4]), {contentType:'image/png'});
+    assert.equal((await getMetadata(ref(ownerStore, mediaPath))).size, 4);
+    await assert.rejects(getMetadata(ref(otherStore, mediaPath)), (e: any) => e?.code === 'storage/unauthorized');
+    console.log('PASS armazenamento Firebase emulado: upload e isolamento de foto ficticia');
+  });
   await signOut(auth);
   await assert.rejects(getDoc(clientRef),denied);
   console.log('PASS logout e acesso sem sessao bloqueado');
+  if (failures.length) throw new Error('RESULTADO: falhas em ' + failures.join(', ') + '; demais testes executados; nenhum dado real.');
   console.log('RESULTADO: teste de modulos no emulador concluido; nenhum dado real.');
 } finally {
   await Promise.allSettled([terminate(db),terminate(otherDb),terminate(guestDb)]);
