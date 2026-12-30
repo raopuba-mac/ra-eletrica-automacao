@@ -93,10 +93,16 @@ try {
     await updateDoc(os,{photos:['', 'https://example.invalid/actual.png', ''],photosAfter:[''],updatedAt:Date.now()});
     await updateDoc(os,{photos:[boundary],photosAfter:[boundary],updatedAt:Date.now()});
     for (const field of ['photos','photosAfter'] as const) {
+      // The SDK refuses nested arrays before sending any request to Firestore.
+      // Assert that specific client-side rejection separately from rules denials.
+      const nested = [['https://example.invalid/test']];
+      const nestedRejected = (e: any) => e?.code === 'invalid-argument' && String(e?.message).includes('Nested arrays');
+      await assert.rejects(async () => updateDoc(os,{[field]:nested,updatedAt:Date.now()}),nestedRejected);
+      await assert.rejects(async () => addDoc(collection(db,'serviceOrders'),{...base,[field]:nested}),nestedRejected);
       for (const value of [
-        media(51), 'https://example.invalid/not-a-list', [123], [null], [{}], [['https://example.invalid/test']],
+        media(51), 'https://example.invalid/not-a-list', [123], [null], [{}],
         ['data:image/png;base64,AAAA'], ['DaTa:image/png;base64,AAAA\n'], [boundary+'x'], ['https://example.invalid/a\nhttps://example.invalid/b'], ['https://example.invalid/a\ndata:image/png;base64,AAAA'],
-        [...media(49),'data:image/png;base64,AAAA'], [...media(49),null],
+        [...media(49),'data:image/png;base64,AAAA'], [...media(49),null], [...media(49),boundary+'x'],
         [...media(25),'DATA:image/png;base64,AAAA',...media(24)]
       ]) {
         await assert.rejects(updateDoc(os,{[field]:value,updatedAt:Date.now()}),denied);
