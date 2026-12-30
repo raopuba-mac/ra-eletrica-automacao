@@ -12,7 +12,7 @@ export CI=true WRANGLER_SEND_METRICS=false
 npx --no-install esbuild tests/erp-cloudflare/ui/worker.ts \
   --bundle --platform=node --format=esm --target=es2022 \
   --external:cloudflare:node --external:node:* \
-  --banner:js='import {createRequire} from "node:module";const require=createRequire(import.meta.url);' \
+  --banner:js='import {createRequire} from "node:module";const require=createRequire("/worker-bundle.mjs");' \
   --outfile=tests/erp-cloudflare/ui/worker-bundle.mjs
 "${RA_TOOL_DIR}/node_modules/.bin/wrangler" dev --local --ip 127.0.0.1 --port 8787 --config tests/erp-cloudflare/ui/wrangler.json > /tmp/ra-sandbox-worker.log 2>&1 &
 PID=$!
