@@ -83,18 +83,19 @@ try {
     console.log('PASS OS vazia criar/concluir');
     const media = (n: number) => Array.from({length:n},(_,i) => 'https://example.invalid/fotos/teste-' + i + '.png');
     await updateDoc(os,{photos:media(12),photosAfter:media(12),updatedAt:Date.now()});
-    const full = {...base,photos:media(50),photosAfter:media(50)};
+    const boundary = 'https://example.invalid/' + 'x'.repeat(2048-'https://example.invalid/'.length);
+    const full = {...base,photos:Array(50).fill(boundary),photosAfter:Array(50).fill(boundary)};
     const fullRef = await addDoc(collection(db,'serviceOrders'),full);
     assert.equal((await getDoc(fullRef)).data()?.photos.length,50);
     assert.equal((await getDoc(fullRef)).data()?.photosAfter.length,50);
     await updateDoc(fullRef,{status:'completed',updatedAt:Date.now()});
     console.log('PASS OS 12+12 e limite 50+50, criar/editar');
-    const boundary = 'https://example.invalid/' + 'x'.repeat(2048-'https://example.invalid/'.length);
+    await updateDoc(os,{photos:['', 'https://example.invalid/actual.png', ''],photosAfter:[''],updatedAt:Date.now()});
     await updateDoc(os,{photos:[boundary],photosAfter:[boundary],updatedAt:Date.now()});
     for (const field of ['photos','photosAfter'] as const) {
       for (const value of [
         media(51), 'https://example.invalid/not-a-list', [123], [null], [{}], [['https://example.invalid/test']],
-        ['data:image/png;base64,AAAA'], ['DaTa:image/png;base64,AAAA\n'], [boundary+'x'],
+        ['data:image/png;base64,AAAA'], ['DaTa:image/png;base64,AAAA\n'], [boundary+'x'], ['https://example.invalid/a\nhttps://example.invalid/b'], ['https://example.invalid/a\ndata:image/png;base64,AAAA'],
         [...media(49),'data:image/png;base64,AAAA'], [...media(49),null],
         [...media(25),'DATA:image/png;base64,AAAA',...media(24)]
       ]) {
