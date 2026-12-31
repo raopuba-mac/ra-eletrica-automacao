@@ -14,19 +14,19 @@ async function initialize() {
   const {default:orders}=await import('../../../server/routes/publicOs');
   const {createCronRouter}=await import('../../../server/routes/cronCore');
   const app=createHttpApp({appUrl:'http://127.0.0.1:8787',nodeEnv:'production'});
-  // Workerd's virtual Node socket has no remoteAddress. In this loopback-only
-  // harness use one fixed test IP; preserve rate limits and never trust input headers.
-  app.use((req,_res,next)=>{
-    if(!req.ip)Object.defineProperty(req,'ip',{value:'127.0.0.1',configurable:true});
-    next();
-  });
-  app.get('/api/__sandbox_health',(_req,res)=>res.json({runtime:'workerd',testOnly:true}));
+  app.get('/api/__sandbox_health',(req,res)=>res.json({runtime:'workerd',testOnly:true,ip:req.ip}));
   for(const router of [chat,voice,storage,finance,testimonials,leads,orders]) app.use('/api',router);
   const disabled=async()=>{throw Error('CRON_DISABLED_IN_SANDBOX');};
   app.use('/api',createCronRouter({env:{},health:disabled,runAll:disabled,runAgenda:disabled}));
   app.get('/api/notifications/vapid-public-key',(_req,res)=>res.json({publicKey:''}));
   app.use('/api',(_req,res)=>res.status(404).json({error:'NOT_FOUND'}));
-  createServer(app).listen(8081);
+  // The virtual HTTP bridge has no actual peer address. The test endpoint is
+  // loopback-only: inject its known address before Express resolves req.ip.
+  createServer((req,res)=>{
+    Object.defineProperty(req.socket,'remoteAddress',{value:'127.0.0.1',configurable:true});
+    Object.defineProperty(req,'ip',{value:'127.0.0.1',configurable:true});
+    app(req,res);
+  }).listen(8081);
 }
 export default {
   async fetch(request:Request,env:any) {
