@@ -35,5 +35,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "test/ra-erp-cloudflare-isolado": false
+    }
+  }
 }
