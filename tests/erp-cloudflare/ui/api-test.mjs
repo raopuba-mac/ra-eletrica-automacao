@@ -28,4 +28,7 @@ const origin='http://127.0.0.1:8787';
     assert.equal((await reviews.json()).testimonials.length,1);
     const publicReviews=await code('/public/testimonials',200);assert.equal((await publicReviews.json()).testimonials.length,0);
     await code('/cron/check-reminders',401);
+    // Five requests are allowed per test IP; the sixth must be blocked.
+    for(let i=0;i<3;i++)await code('/public/leads',400,'POST',undefined,{name:''});
+    await code('/public/leads',429,'POST',undefined,{name:''});
 console.log('PASS: API Workerd, rotas originais e fixtures isoladas');

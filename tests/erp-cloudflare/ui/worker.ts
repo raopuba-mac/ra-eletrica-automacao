@@ -14,6 +14,12 @@ async function initialize() {
   const {default:orders}=await import('../../../server/routes/publicOs');
   const {createCronRouter}=await import('../../../server/routes/cronCore');
   const app=createHttpApp({appUrl:'http://127.0.0.1:8787',nodeEnv:'production'});
+  // Workerd's virtual Node socket has no remoteAddress. In this loopback-only
+  // harness use one fixed test IP; preserve rate limits and never trust input headers.
+  app.use((req,_res,next)=>{
+    if(!req.ip)Object.defineProperty(req,'ip',{value:'127.0.0.1',configurable:true});
+    next();
+  });
   app.get('/api/__sandbox_health',(_req,res)=>res.json({runtime:'workerd',testOnly:true}));
   for(const router of [chat,voice,storage,finance,testimonials,leads,orders]) app.use('/api',router);
   const disabled=async()=>{throw Error('CRON_DISABLED_IN_SANDBOX');};
