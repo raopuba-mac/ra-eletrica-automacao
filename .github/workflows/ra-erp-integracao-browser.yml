@@ -1,0 +1,33 @@
+name: RA ERP - interface integrada isolada
+on:
+  push:
+    branches: [test/ra-erp-cloudflare-integracao-completa]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --import tsx --test cloudflare/*.test.mjs preview/guard.test.mjs
+      - run: npx --no-install vite build --config vite.integration.config.ts
+      - name: Instalar navegador de teste
+        run: |
+          python3 -m venv "$RUNNER_TEMP/erp-venv"
+          "$RUNNER_TEMP/erp-venv/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/erp-venv/bin/python" -m playwright install chromium
+      - name: Interface original em loopback, sem credenciais nem deploy
+        run: |
+          test "$GITHUB_REF_NAME" = test/ra-erp-cloudflare-integracao-completa
+          unset GOOGLE_APPLICATION_CREDENTIALS FIREBASE_SERVICE_ACCOUNT_KEY GEMINI_API_KEY SUPABASE_SECRET_KEY CLOUDFLARE_API_TOKEN
+          node integration/serve.mjs &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8788/__fixture_report && break; sleep 1; done
+          "$RUNNER_TEMP/erp-venv/bin/python" integration/browser-test.py

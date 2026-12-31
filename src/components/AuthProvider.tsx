@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { User, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
-import { doc, getDocFromServer, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDocFromServer } from 'firebase/firestore';
 
 interface AuthContextType {
   user: User | null;
@@ -32,24 +32,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
-      setUser(u);
-      setLoading(false);
-      if (u) {
-        // Ensure user doc exists
-        try {
-          const userRef = doc(db, 'users', u.uid);
-          const docSnap = await getDocFromServer(userRef);
-          if (!docSnap.exists()) {
-            await setDoc(userRef, {
-              email: u.email,
-              createdAt: Date.now(),
-              updatedAt: Date.now()
-            });
-          }
-        } catch (e) {
-          console.error("Error creating user profile", e);
+      setUser(null);
+      if (!u) { setLoading(false); return; }
+      setLoading(true);
+      try {
+        // Read only: never create profiles in the actual ERP during validation.
+        const profile = await getDocFromServer(doc(db, 'users', u.uid));
+        if (auth.currentUser?.uid !== u.uid) return;
+        if (!profile.exists()) {
+          setError('Esta prévia é exclusiva das contas já cadastradas no ERP.');
+          await signOut(auth);
+          return;
         }
-      }
+        setUser(u);
+      } catch {
+        setError('Não foi possível verificar o cadastro existente.');
+        await signOut(auth);
+      } finally { setLoading(false); }
     }, () => { setLoading(false); setError('Não foi possível restaurar a sessão. Tente entrar novamente.'); });
     return unsub;
   }, []);
@@ -61,9 +60,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setError(null);
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      setUser(result.user);
-      setLoading(false);
+      await signInWithPopup(auth, provider);
     } catch (e: any) {
       console.error(e);
       let message = "Ocorreu um erro ao fazer login. Tente novamente.";

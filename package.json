@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "node scripts/check-public-site-assets.mjs && vite build",
+    "build": "vite build --config vite.preview.config.ts && cp preview/_worker.js dist-preview/_worker.js",
     "start": "tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist",

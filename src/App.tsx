@@ -2,10 +2,6 @@ import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './components/AuthProvider';
 import DashboardLayout from './pages/DashboardLayout';
-import PublicLayout from './pages/PublicLayout';
-import Home from './pages/public/Home';
-import PortfolioPage from './pages/public/PortfolioPage';
-import OSView from './pages/public/OSView';
 import Login from './pages/Login';
 
 // Lazy loading admin pages for bundle optimization & instant public page load
@@ -41,13 +37,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        {/* Public Website */}
-        <Route path="/" element={<PublicLayout />}>
-          <Route index element={<Home />} />
-          <Route path="portfolio" element={<PortfolioPage />} />
-          <Route path="os/:orderId" element={<OSView />} />
-        </Route>
-
+        <Route path="/" element={<Navigate to="/app" replace />} />
         <Route path="/login" element={<Login />} />
 
         {/* Admin App */}
@@ -65,6 +55,7 @@ export default function App() {
           <Route path="financial" element={<Suspense fallback={<AdminPageLoader />}><Financial /></Suspense>} />
           <Route path="settings" element={<Suspense fallback={<AdminPageLoader />}><Settings /></Suspense>} />
         </Route>
+        <Route path="*" element={<Navigate to="/app" replace />} />
       </Routes>
     </AuthProvider>
   );

@@ -1,6 +1,2 @@
 User-agent: *
-Allow: /
-Disallow: /app
-Disallow: /login
-
-Sitemap: https://ra-eletrica.com.br/sitemap.xml
+Disallow: /

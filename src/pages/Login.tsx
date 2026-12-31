@@ -15,20 +15,20 @@ export default function Login() {
   const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 overflow-hidden relative">
+    <div className="min-h-dvh bg-slate-900 flex items-center justify-center p-4 overflow-hidden relative">
       <motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5 }}
         className="absolute top-4 left-4 z-20 md:top-8 md:left-8"
       >
-        <Link to="/">
+        <a href="https://ra-eletrica.com.br/">
           <Button variant="ghost" className="text-slate-300 hover:text-white hover:bg-white/10 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-widest px-4 sm:px-6 h-10 sm:h-12 flex items-center gap-2">
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Voltar para o site</span>
             <span className="sm:hidden">Voltar</span>
           </Button>
-        </Link>
+        </a>
       </motion.div>
 
       {/* Decorative background elements */}
@@ -61,7 +61,7 @@ export default function Login() {
              <Zap className="w-12 h-12 fill-white" />
            </motion.div>
            <h1 className="text-4xl font-black text-white tracking-tighter text-center leading-none">RA | ELÉTRICA<br/><span className="text-blue-500">& AUTOMAÇÃO</span></h1>
-           <p className="text-slate-500 font-bold mt-4 uppercase tracking-[0.2em] text-[10px]">Portal do Administrador</p>
+           <p className="text-slate-500 font-bold mt-4 uppercase tracking-[0.2em] text-[10px]">Portal do Administrador · Prévia somente leitura</p>
         </div>
 
         <Card className="border-none bg-slate-800/40 backdrop-blur-2xl shadow-2xl overflow-hidden rounded-[2rem] ring-1 ring-white/10">

@@ -217,7 +217,7 @@ export default function DashboardLayout() {
               <p className="text-white font-bold text-xs truncate">{user?.displayName || 'Renan Augusto'}</p>
               <div className="flex items-center gap-1.5 text-sky-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span className="text-[10px] font-semibold">Administrador</span>
+                <span className="text-[10px] font-semibold" title="Cadastros, alterações e uploads bloqueados">Prévia · somente leitura</span>
               </div>
             </div>
           </div>
@@ -235,8 +235,9 @@ export default function DashboardLayout() {
         <header className="relative z-40 flex min-h-[62px] items-center justify-between gap-3 border-b border-sky-900/50 bg-[#081526] px-3 py-2 sm:px-5">
           <DashboardGlobalSearch key={user?.uid || 'guest'} userId={user?.uid} />
           <div className="flex shrink-0 items-center gap-2">
+            <span role="status" title="Cadastros, alterações, uploads, IA e notificações bloqueados" className="text-[10px] font-bold text-amber-300 leading-tight">Prévia<span className="hidden sm:inline"> · leitura</span></span>
             <Link to="/app/leads" aria-label={newLeadsCount + ' novos leads'} className="relative rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><Bell className="h-5 w-5"/>{newLeadsCount > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{newLeadsCount}</span>}</Link>
-            <Link to="/" aria-label="Ver site público" title="Ver site público" className="inline-flex items-center gap-2 rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><ExternalLink className="h-4 w-4"/><span className="hidden text-xs font-bold sm:inline">Ver Site</span></Link>
+            <a href="https://ra-eletrica.com.br/" aria-label="Ver site público" title="Ver site público" className="inline-flex items-center gap-2 rounded-xl border border-sky-900 p-2 text-sky-300 hover:bg-sky-950"><ExternalLink className="h-4 w-4"/><span className="hidden text-xs font-bold sm:inline">Ver Site</span></a>
             <Link to="/app/settings" title="Perfil e configurações" aria-label="Perfil e configurações" className="hidden h-9 w-9 place-items-center rounded-full border border-sky-700 bg-blue-900 text-sm font-bold text-white sm:grid">{user?.displayName?.charAt(0).toUpperCase() || 'R'}</Link>
             <Button variant="ghost" size="icon" className="rounded-xl border border-sky-900 text-sky-300 lg:hidden" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Abrir Menu">{isMobileMenuOpen ? <X className="h-5 w-5"/> : <Menu className="h-5 w-5"/>}</Button>
           </div>
@@ -306,7 +307,7 @@ export default function DashboardLayout() {
         {isOffline && (
           <div className="bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-widest py-2 px-4 text-center flex items-center justify-center gap-2 sticky top-[57px] z-30 shadow-md" role="alert">
             <span className="w-2 h-2 rounded-full bg-slate-950 animate-ping"></span>
-            MODO OFFLINE: OPERAÇÕES SERÃO SINCRONIZADAS AO CONECTAR
+            MODO OFFLINE: CONSULTAS INDISPONÍVEIS ATÉ RECONECTAR
           </div>
         )}
 
@@ -323,7 +324,8 @@ export default function DashboardLayout() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
               >
-                <Outlet />
+                {import.meta.env.VITE_RA_ERP_INTEGRATION === "local-fixture" && <div role="status" className="mb-3 rounded-lg bg-amber-900/80 px-4 py-3 text-sm font-semibold text-amber-100">Ambiente de integração — dados fictícios, sem gravações reais.</div>}
+            <Outlet />
               </motion.div>
             </AnimatePresence>
           </div>

@@ -72,44 +72,9 @@ export function useAgenda() {
   }, [user?.uid]);
 
   const requestNotificationPermission = async () => {
-    if (pushLock.current || !user) return;
-    if (isIosNonPwa || !('Notification' in window)) {
-      setPushStatusMessage({ type: 'warning', text: 'Para ativar no iPad/iPhone, abra o ERP pelo ícone adicionado à Tela de Início. Em outros dispositivos, use um navegador compatível.' });
-      return;
-    }
-    pushLock.current = true;
-    setPushBusy(true);
-    setPushRegistered(false);
-    try {
-      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-      setNotificationPermission(permission);
-      if (permission !== 'granted') {
-        setPushStatusMessage({ type: 'warning', text: 'Permissão não concedida. Confira as configurações de notificações do dispositivo.' });
-        return;
-      }
-      const result = await agendaService.subscribeToPushNotifications(user.uid);
-      setPushRegistered(result.subscribed);
-      setPushStatusMessage({ type: result.subscribed ? 'success' : 'warning', text: result.message || 'Registro não confirmado.' });
-    } catch {
-      setPushStatusMessage({ type: 'error', text: 'Não foi possível ativar o Push. Tente novamente.' });
-    } finally {
-      pushLock.current = false;
-      setPushBusy(false);
-    }
+    setPushStatusMessage({ type: 'warning', text: 'Notificações desativadas nesta prévia.' });
   };
-
-  const testPushNotification = async () => {
-    if (!user || !pushRegistered || pushLock.current) return;
-    pushLock.current = true;
-    setPushBusy(true);
-    try {
-      const res = await agendaService.testPushNotification(user.uid);
-      setPushStatusMessage({ type: res.success ? 'success' : 'warning', text: res.message });
-    } finally {
-      pushLock.current = false;
-      setPushBusy(false);
-    }
-  };
+  const testPushNotification = requestNotificationPermission;
 
   const resetForm = () => {
     setForm(INITIAL_FORM);

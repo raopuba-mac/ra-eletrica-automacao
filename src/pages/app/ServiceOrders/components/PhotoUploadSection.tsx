@@ -67,11 +67,8 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
           if (file.type.startsWith('image/')) {
             const downloadUrl = await storageService.prepareAndUploadImage(file, folderPath, 1200, 1200);
             newUrls.push(downloadUrl);
-          } else if (['video/mp4', 'video/quicktime', 'video/webm'].includes(file.type)) {
-            const downloadUrl = await storageService.uploadServiceOrderVideo(file, folderPath);
-            newUrls.push(downloadUrl);
           } else {
-            throw new Error('Formato não permitido. Use imagens ou vídeos MP4, MOV e WEBM.');
+            throw new Error('Formato não permitido. Selecione uma foto.');
           }
         } catch (err: any) {
           console.error('Falha ao enviar anexo da Ordem de Serviço:', err);
@@ -185,7 +182,7 @@ export const PhotoUploadSection: React.FC<PhotoUploadSectionProps> = ({
           </span>
           <input
             type="file"
-            accept="image/*,video/mp4,video/quicktime,video/webm"
+            accept="image/*"
             multiple
             disabled={isUploading}
             onChange={handleFileUpload}
