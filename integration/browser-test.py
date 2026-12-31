@@ -87,6 +87,8 @@ with sync_playwright() as p:
     print('PASSOU: foto fictícia em orçamento, envio e exibição privada',flush=True)
     page.goto(BASE+'/app/orders')
     page.get_by_role('button',name='Nova OS').click()
+    page.get_by_role('dialog').locator('[data-slot=select-trigger]').nth(1).click()
+    page.get_by_role('option',name='Concluído',exact=True).click()
     inputs=page.locator('input[type=file]')
     expect(inputs).to_have_count(2)
     upload(page,inputs.nth(0),'Evidência 1')
@@ -96,6 +98,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(250)
     assert any('/before/' in x for x in uploads) and any('/after/' in x for x in uploads)
     assert len(uploads)==3 and set(uploads).issubset(set(signed)),(uploads,signed)
+    page.wait_for_function("Array.from(document.images).filter(i=>i.alt==='Evidência 1' && i.complete && i.naturalWidth>0).length===2",timeout=20000)
     assert not errors,errors
     print('PASSOU: fotos antes/depois em OS, URLs privadas e layout em 3 larguras',flush=True)
     context.close();browser.close()
