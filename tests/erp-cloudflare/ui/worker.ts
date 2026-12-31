@@ -33,7 +33,7 @@ export default {
     } catch (error) {
       // Only synthetic local test errors; no configured real credentials.
       console.error('RA_LOCAL_API_RUNTIME', error instanceof Error ? error.stack : String(error));
-      return Response.json({error:'LOCAL_RUNTIME_ERROR',detail:error instanceof Error ? error.message : String(error)}, {status:500});
+      return Response.json({error:'LOCAL_RUNTIME_ERROR',detail:error instanceof Error ? error.message : String(error),stack:error instanceof Error ? error.stack?.slice(0,1200) : undefined}, {status:500});
     }
   }
 };

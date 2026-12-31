@@ -5,7 +5,9 @@ import { writeFile } from 'node:fs/promises';
 const outfile='tests/erp-cloudflare/ui/worker-bundle.mjs';
 const result=await build({entryPoints:['tests/erp-cloudflare/ui/worker.ts'],outfile,bundle:true,
   platform:'node',format:'esm',target:'es2022',external:['cloudflare:node','node:*'],
-  metafile:true,write:false});
+  // The package's own browser build emits the same deprecation behavior
+  // without dynamic code generation, prohibited by Workers.
+  alias:{depd:'depd/lib/browser/index.js'},metafile:true,write:false});
 const calls=[...new Set(Object.values(result.metafile.outputs).flatMap(x=>x.imports)
   .filter(x=>x.kind==='require-call'&&isBuiltin(x.path)).map(x=>x.path))];
 const imports=calls.map((name,i)=>{

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 const origin='http://127.0.0.1:8787';
     const send=async(path,method='GET',token,body,headers={})=>fetch(origin+'/api'+path,{method,headers:{...headers,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
-    const code=async(path,expect,method='GET',token,body,headers)=>{const r=await send(path,method,token,body,headers);assert.equal(r.status,expect,path+' '+method+' '+(r.status!==expect?(await r.text()).slice(0,300):''));return r;};
+    const code=async(path,expect,method='GET',token,body,headers)=>{const r=await send(path,method,token,body,headers);assert.equal(r.status,expect,path+' '+method+' '+(r.status!==expect?(await r.text()).slice(0,1800):''));return r;};
     const a='synthetic-owner-token',b='synthetic-other-token';
     assert.equal((await (await code('/__sandbox_health',200)).json()).runtime,'workerd');
     await code('/chat/commercial-copilot',401,'POST',undefined,{});
