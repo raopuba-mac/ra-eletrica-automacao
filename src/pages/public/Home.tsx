@@ -15,6 +15,8 @@ import { publicMediaUrl } from './PortfolioPage';
 import { isVideoMedia } from '../../services/storage/mediaAccess';
 import { PublicBrand, SafePublicImage } from './PublicSiteVisuals';
 import { PUBLIC_PHOTOS, PUBLIC_EXAMPLES, illustrativePhoto } from './publicPhotos';
+import LeadVerification from './LeadVerification';
+import {submitContact} from './siteLeadClient.mjs';
 
 export default function Home() {
   const reduceMotion = useReducedMotion();
@@ -26,6 +28,10 @@ export default function Home() {
   const [projects, setProjects] = useState<{id:string; title:string; category:string; image:string | null}[]>([]);
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
+  const [leadToken, setLeadToken] = useState('');
+  const [leadNotice, setLeadNotice] = useState('');
+  const [verificationKey, resetVerification] = useState(0);
+  const leadSiteKey = import.meta.env.VITE_RA_TURNSTILE_SITE_KEY || '';
 
   useEffect(() => {
     async function loadPublicData() {
@@ -60,21 +66,33 @@ export default function Home() {
 
   // Recovery hosting deliberately sends enquiries directly to RA's WhatsApp.
   // No lead is recorded in Firestore without the secured server API.
-  const handleWhatsApp = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleWhatsApp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmittingLead) return;
     setIsSubmittingLead(true);
     const formElement = e.currentTarget;
     const formData = new FormData(formElement);
-    const destinationPhone = phone && phone.trim() !== '' ? phone : '5534992609206';
-    const msg = `Olá! Meu nome é ${formData.get('name')}.\nPreciso de um serviço de: ${formData.get('serviceType')}.\nEndereço: ${formData.get('address')}\nTelefone: ${formData.get('phone')}`;
-    const url = `https://wa.me/${destinationPhone}?text=${encodeURIComponent(msg)}`;
-    const popup = window.open('about:blank', '_blank');
-    if (popup) { popup.opener = null; popup.location.href = url; }
-    else window.location.assign(url);
-    formElement.reset();
-    setIsContactDialogOpen(false);
-    setIsSubmittingLead(false);
+    const payload = {
+      name: String(formData.get('name') || ''),
+      phone: String(formData.get('phone') || ''),
+      email: String(formData.get('email') || ''),
+      address: String(formData.get('address') || ''),
+      serviceType: String(formData.get('serviceType') || ''),
+      website: String(formData.get('website') || ''),
+      turnstileToken: leadToken,
+    };
+    try {
+      // Preserve immediate WhatsApp and do not wait for the lead API.
+      const ok = await submitContact({payload,phone,open:(url:string)=>{
+        const popup=window.open('about:blank','_blank');
+        if(popup){popup.opener=null;popup.location.href=url;}
+        else window.location.assign(url);
+      }});
+      setLeadNotice(ok?'Contato registrado. Finalize a conversa pelo WhatsApp.':'WhatsApp disponível. Não foi possível confirmar o registro.');
+      if(ok)formElement.reset();
+    } finally {
+      setLeadToken('');resetVerification(x=>x+1);setIsSubmittingLead(false);
+    }
   };
 
   const services = [
@@ -269,6 +287,9 @@ export default function Home() {
                     <Label className="font-bold">🛠 Tipo de Serviço</Label>
                     <Input id="serviceType" name="serviceType" required placeholder="Ex: Câmeras, Elétrica, etc." className="rounded-xl h-12 border-sky-900 bg-[#14273e] text-white" />
                   </div>
+                  {leadSiteKey && <p className="text-xs text-slate-300">Usamos seus dados para atendimento e registro da solicitação. O WhatsApp continua disponível mesmo sem a confirmação do registro.</p>}
+                  <LeadVerification key={verificationKey} siteKey={leadSiteKey} onToken={setLeadToken} />
+                  {leadNotice && <p role="status" className="text-sm text-slate-200">{leadNotice}</p>}
                   <Button type="submit" size="lg" disabled={isSubmittingLead} className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-14 text-lg font-bold mt-4 disabled:opacity-60">
                     {isSubmittingLead ? 'ENVIANDO...' : 'ENVIAR PELO WHATSAPP'}
                   </Button>
